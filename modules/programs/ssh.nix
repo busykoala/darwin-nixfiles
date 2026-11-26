@@ -4,6 +4,11 @@
     enable = true;
     enableDefaultConfig = false;
 
+    # Written (and rewritten) by the BeyondTrust Access Console on every
+    # connection, so it cannot be managed here. Pulled in instead; ssh
+    # silently ignores the Include when the file is absent.
+    includes = [ "~/.ssh/beyondtrust_config" ];
+
     settings = {
       "*" = {
         AddKeysToAgent = "yes";
