@@ -63,10 +63,20 @@ map("n", "<leader>as", "<cmd>ClaudeCodeTreeAdd<CR>", { desc = "Add file (oil) to
 map("n", "<leader>aa", "<cmd>ClaudeCodeDiffAccept<CR>", { desc = "Accept Claude diff" })
 map("n", "<leader>ad", "<cmd>ClaudeCodeDiffDeny<CR>", { desc = "Reject Claude diff" })
 
--- Leave the Claude terminal without closing it (same key as Codex).
+-- Inside the Claude terminal, keys go to Claude, so window keys need terminal
+-- mappings: <C-]> jumps back to the previous window (same key as Codex), and
+-- <C-w> + arrow/hjkl moves between splits like in any other window.
+-- A lone <C-w> (delete word in Claude) is sent after 'timeoutlen'.
 vim.api.nvim_create_autocmd("TermOpen", {
-  pattern = "*claude*",
+  pattern = "term://*",
   callback = function(ev)
-    map("t", "<C-]>", [[<C-\><C-n><C-w>p]], { buffer = ev.buf, desc = "Leave Claude terminal" })
+    if not vim.api.nvim_buf_get_name(ev.buf):match("claude") then
+      return
+    end
+    local opts = { buffer = ev.buf }
+    map("t", "<C-]>", [[<C-\><C-n><C-w>p]], vim.tbl_extend("force", opts, { desc = "Leave Claude terminal" }))
+    for _, key in ipairs({ "h", "j", "k", "l", "<Left>", "<Down>", "<Up>", "<Right>" }) do
+      map("t", "<C-w>" .. key, [[<C-\><C-n><C-w>]] .. key, vim.tbl_extend("force", opts, { desc = "Window " .. key }))
+    end
   end,
 })
