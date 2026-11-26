@@ -12,6 +12,9 @@
       "tags.lock"
       "tags.temp"
       ".direnv"
+      # Personal Claude Code memory files: never commit them.
+      "CLAUDE.md"
+      "CLAUDE.local.md"
     ];
     settings = {
       user.email = "matthias@busykoala.io";
