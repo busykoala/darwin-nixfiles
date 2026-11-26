@@ -1,4 +1,4 @@
-{ pkgs, pkgsUnstable, lib, ... }:
+{ config, pkgs, pkgsUnstable, lib, ... }:
 let
   nixfilesNvim = pkgs.vimUtils.buildVimPlugin {
     pname = "nixfiles-nvim";
@@ -248,6 +248,15 @@ in
         config = ''
           vim.g.nixfiles_codex_cmd = '${pkgsUnstable.codex}/bin/codex'
           require('nixfiles.plugins.codex')
+        '';
+      }
+
+      {
+        plugin = pkgs.vimPlugins.claudecode-nvim;
+        type = "lua";
+        config = ''
+          vim.g.nixfiles_claude_cmd = '${config.programs.claude-code.finalPackage}/bin/claude'
+          require('nixfiles.plugins.claudecode')
         '';
       }
     ];

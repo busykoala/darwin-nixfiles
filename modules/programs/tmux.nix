@@ -9,6 +9,9 @@ in
     terminal = "tmux-256color";
 
     extraConfig = ''
+      # Let Claude Code / kitty desktop notifications (OSC 99) through tmux.
+      set -g allow-passthrough on
+
       ##### Theme: Tokyo Night #####
       set-option -g status-style "bg=#1a1b26,fg=#a9b1d6"
       set-option -g status-left-style "bg=#1a1b26,fg=#a9b1d6"

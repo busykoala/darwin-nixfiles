@@ -6,6 +6,7 @@ wk.setup({
 })
 
 wk.add({
+  { "<leader>a", group = "claude" },
   { "<leader>c", group = "code/codex" },
   { "<leader>f", group = "find" },
   { "<leader>g", group = "git" },

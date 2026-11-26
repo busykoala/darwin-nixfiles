@@ -1,6 +1,7 @@
 { ... }:
 {
   imports = [
+    ./claude-code.nix
     ./kitty.nix
     ./direnv.nix
     ./git.nix

@@ -14,6 +14,7 @@
   outputs = { nixpkgs, nixpkgs-unstable, home-manager, darwin, ... }:
     let
       allowedUnfreePackages = [
+        "claude-code"
         "codex"
         "drawio"
         "maccy"
