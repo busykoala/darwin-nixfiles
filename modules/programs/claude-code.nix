@@ -41,6 +41,14 @@ let
       pr = "";
     };
 
+    # Claude Code replaces Node's trust store with its own (stores=bundled,
+    # system) and reads neither SSL_CERT_FILE nor NIX_SSL_CERT_FILE, so HTTPS
+    # MCP servers fail with UNABLE_TO_GET_ISSUER_CERT_LOCALLY. Set here as well
+    # as in home.sessionVariables, so it holds when launched without a shell.
+    env = {
+      NODE_EXTRA_CA_CERTS = "/etc/nix/macos-keychain.crt";
+    };
+
     editorMode = "vim";
 
     statusLine = {
