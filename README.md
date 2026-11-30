@@ -1,111 +1,124 @@
 # Darwin Nixfiles
 
-## Install nix
+nix-darwin + home-manager for two hosts: `Matthiass-MacBook-Air` and
+`matthiass-macbook-pro`. Determinate Nix owns the daemon, so `nix.enable = false`.
+Homebrew is limited to GUI apps and the Android SDK root, which `sdkmanager`
+has to write into.
+
+## Bootstrap
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
-```
-
-## Install brew
-
-```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
 
-brew is used to install GUI apps that are not available via nix packages.
-
-## Setup
-
-This repository contains nix-darwin configurations for two hosts:
-
-- `Matthiass-MacBook-Air`
-- `matthiass-macbook-pro`
-
-Clone the repository to the expected path:
-
-```bash
 git clone git@github.com:busykoala/darwin-nixfiles.git ~/nixfiles
 cd ~/nixfiles
+
+# First switch, before darwin-rebuild is on PATH
+sudo -H nix run .#darwin-rebuild -- switch --flake .#$(hostname -s)
 ```
 
-Common commands:
+## Daily
 
 ```bash
-make check          # validate flake, formatting, lint, and host builds
-make rebuild        # switch current host and repair Little Snitch rules
-make update         # update flake inputs, update Homebrew, then rebuild
-make format         # format and lint Nix sources
-make clean          # collect old Nix garbage
-make deep-clean     # aggressive cleanup; requires REALLY_DEEP_CLEAN=1
+make rebuild             # switch this host, then repair Little Snitch rules
+make check               # flake check, fmt, statix, deadnix, dry-run both hosts
+make format              # nix fmt + statix + deadnix
+make update              # flake update + brew update, then rebuild
+make clean               # GC store paths older than 7d
+make deep-clean          # aggressive; requires REALLY_DEEP_CLEAN=1
+make littlesnitch-rules  # repair the Little Snitch model only
+make kill-tmux           # kill the 'main' session
 ```
 
-`make rebuild` uses `hostname -s`, so the macOS short hostname must match one of
-the flake outputs. Prefer this target for normal rebuilds because it also runs
-post-rebuild maintenance such as Little Snitch Nix rule repair.
-
-To switch explicitly without post-rebuild maintenance:
+`make rebuild` resolves the host from `hostname -s`, which must match a flake
+output. To target one explicitly, skipping post-rebuild maintenance:
 
 ```bash
-sudo -H darwin-rebuild switch --flake .#Matthiass-MacBook-Air
 sudo -H darwin-rebuild switch --flake .#matthiass-macbook-pro
 ```
 
-For the first bootstrap before `darwin-rebuild` is available:
+## Keymaps
 
-```bash
-sudo -H nix run .#darwin-rebuild -- switch --flake .#Matthiass-MacBook-Air
-sudo -H nix run .#darwin-rebuild -- switch --flake .#matthiass-macbook-pro
-```
+Leader is `,`. Full Neovim reference: `modules/programs/nvim/DOCS.md`.
 
-## Widelands
+### Review and git
 
-Widelands is installed through the Homebrew formula. A rebuild creates
-`/Applications/Widelands.app` so it can be opened from Finder or Raycast.
-It can also be launched directly from Terminal with
-`/opt/homebrew/bin/widelands` on Apple Silicon.
+The core loop: read what the agent changed, annotate it, send the notes back.
+
+| Key | Action |
+| --- | --- |
+| `,gd` | Uncommitted changes (CodeDiff) |
+| `,gb` | Whole branch against `main` |
+| `,gh` | Repository history |
+| `,gs` / `,gf` | Changed-files picker / current file history |
+| `,gg` | Neogit |
+| `]h` / `[h` | Next / previous hunk |
+| `,gp` | Preview hunk |
+| `,rr` / `,rb` | Review working tree / branch |
+| `,rx` | Send review comments to Claude |
+
+In CodeDiff: `q` close, `,e` focus change tree, `]c` / `[c` hunk, `-` stage,
+`g?` help. In a review: `i` annotate, `r` mark reviewed and advance, `<Tab>`
+next unreviewed, `?` help.
+
+### Claude
+
+| Key | Action |
+| --- | --- |
+| `,ac` / `,af` | Toggle / focus Claude |
+| `,ar` | Resume a session |
+| `,ab` / `,as` | Add buffer / send selection as context |
+| `,aa` / `,ad` | Accept / reject a proposed diff |
+| `<C-]>` | Leave the Claude terminal |
+
+### Navigate and code
+
+| Key | Action |
+| --- | --- |
+| `,ff` / `,/` / `,b` | Files / grep / buffers |
+| `<C-n>` | Oil (edit directories as buffers) |
+| `gd` / `gr` | Definition / references |
+| `,ca` / `,cr` / `,cf` | Code action / rename / format |
+| `,xx` | Diagnostics (Trouble) |
+| `,tt` | Toggle terminal |
+| `<C-/>` | Toggle comment |
+
+### tmux and shell
+
+Prefix is `C-a`. kitty always attaches to the single session `main`.
+
+| Key / alias | Action |
+| --- | --- |
+| `C-a \|` / `C-a -` | Split horizontal / vertical |
+| `yy` | yazi, changing the shell's directory on exit |
+| `la` / `ls` | `eza -hal --icons` / `eza` |
+| `k` / `tf` | `kubectl` / `tofu` |
+| `gs` / `gd` / `gcm` | git status / diff / commit -m |
+| `fuzzy` | ripgrep piped through `sk` |
 
 ## Services
 
-### LanguageTool
+LanguageTool runs at `http://localhost:8081`, used by the browser extension and
+Neovim's `ltex` LSP.
 
-A LanguageTool service is configured at `http://localhost:8081` to be used in e.g.
-the browser extension.
+## Widelands
 
-## Little Snitch and Nix
+Installed as a Homebrew formula. A rebuild generates `/Applications/Widelands.app`
+so it opens from Finder or Raycast; `/opt/homebrew/bin/widelands` runs it directly.
 
-Nix rebuilds change `/nix/store/...` paths, so Little Snitch rules that point at
-Nix executables can become stale even when the application is conceptually the
-same. This configuration installs `littlesnitch-nix-rules`, which repairs the
-current Little Snitch model by remapping Nix store paths to the active Nix
-profile closure.
+## Little Snitch
 
-The nix-darwin activation step runs the repair after a successful switch when
-Little Snitch is installed. `make rebuild` also runs `make littlesnitch-rules`
-after `darwin-rebuild` as an explicit fallback; `make littlesnitch-rules` can be
-run manually when only the Little Snitch model needs repair.
-
-Preview a repaired model:
+Rebuilds change `/nix/store/...` paths, so rules pointing at Nix executables go
+stale even when the app is unchanged. `littlesnitch-nix-rules` remaps them to the
+active profile closure, resolves Nix launcher scripts to the signed executable,
+refreshes SHA256 code requirements, and prunes stale `type: none` ones. It runs
+on activation and again from `make rebuild`.
 
 ```bash
-sudo littlesnitch-nix-rules --unresolved
+sudo littlesnitch-nix-rules --unresolved  # preview
+sudo littlesnitch-nix-rules --apply       # apply
 ```
 
-Apply the repaired model:
-
-```bash
-sudo littlesnitch-nix-rules --apply
-```
-
-`--apply` refuses to restore the model when stale Nix paths or SHA256
-identifiers cannot be mapped to active executables. Use `--allow-unresolved`
-only when you have reviewed the unresolved entries and intentionally want to
-keep them.
-
-The tool rewrites stale `/nix/store/...` process paths to current executable
-paths, resolves simple Nix launcher scripts such as Brave's `bin/brave` to the
-signed app executable, and ensures current Nix rule paths have Little Snitch
-file-hash code requirements. File-hash rules stored as
-`identifier.SHA256/<hash>` are remapped to the active matching executable path
-and get a current SHA256 code requirement, including rules whose exported help
-text records the original Nix store path. Unreferenced stale Nix code
-requirements with `type: none` are pruned from the repaired model.
+`--apply` refuses to restore the model while stale paths or SHA256 identifiers
+are unmapped. Use `--allow-unresolved` only after reviewing those entries.

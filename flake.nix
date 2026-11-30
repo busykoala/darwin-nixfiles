@@ -15,7 +15,6 @@
     let
       allowedUnfreePackages = [
         "claude-code"
-        "codex"
         "drawio"
         "maccy"
         "roomeqwizard"

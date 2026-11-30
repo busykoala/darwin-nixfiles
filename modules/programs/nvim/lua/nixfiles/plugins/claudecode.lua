@@ -7,8 +7,8 @@
 -- Reviewing a proposed edit (opens as a vertical diff):
 --   :w  or <leader>aa  accept (you may edit the proposal before accepting)
 --   :q  or <leader>ad  reject
--- Overview of everything changed so far: <leader>gv (Diffview), hunks via
--- gitsigns, staging via Neogit.
+-- Overview of everything changed so far: <leader>gd (CodeDiff), annotated
+-- review via <leader>rr, hunks via gitsigns, staging via Neogit.
 
 require("claudecode").setup({
   auto_start = true,
@@ -64,7 +64,7 @@ map("n", "<leader>aa", "<cmd>ClaudeCodeDiffAccept<CR>", { desc = "Accept Claude 
 map("n", "<leader>ad", "<cmd>ClaudeCodeDiffDeny<CR>", { desc = "Reject Claude diff" })
 
 -- Inside the Claude terminal, keys go to Claude, so window keys need terminal
--- mappings: <C-]> jumps back to the previous window (same key as Codex), and
+-- mappings: <C-]> jumps back to the previous window, and
 -- <C-w> + arrow/hjkl moves between splits like in any other window.
 -- A lone <C-w> (delete word in Claude) is sent after 'timeoutlen'.
 vim.api.nvim_create_autocmd("TermOpen", {

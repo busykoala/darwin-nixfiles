@@ -66,6 +66,13 @@ map("n", "<leader>fr", function()
   Snacks.picker.recent()
 end, { desc = "Recent files" })
 
+map("n", "<leader>gs", function()
+  Snacks.picker.git_status()
+end, { desc = "Changed files" })
+map("n", "<leader>gf", function()
+  Snacks.picker.git_log_file()
+end, { desc = "File history" })
+
 map("n", "<leader>sh", function()
   Snacks.picker.help()
 end, { desc = "Help pages" })

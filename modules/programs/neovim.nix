@@ -7,25 +7,21 @@ let
     doCheck = false;
   };
 
-  codexNvimSrc = pkgs.fetchFromGitHub {
-    owner = "ishiooon";
-    repo = "codex.nvim";
-    rev = "939598b8eee9efa050d0c0767c2991388b0324bd";
-    sha256 = "1rqjy6l9s7wdkhcnx34297szhwdym8sjyzpy5n2l6fk9csv4jgvw";
-  };
-
-  codexNvim = pkgs.vimUtils.buildVimPlugin {
-    pname = "codex.nvim";
-    version = "2026-05-13";
-
-    src = pkgs.lib.cleanSourceWith {
-      src = codexNvimSrc;
-      filter = path: _:
-        let
-          rel = pkgs.lib.removePrefix "${codexNvimSrc}/" (toString path);
-        in
-          !(pkgs.lib.hasPrefix "fixtures/" rel || pkgs.lib.hasPrefix "tests/" rel);
+  # Not in nixpkgs, unlike codediff.nvim which it builds on. review.nvim tracks
+  # codediff's API closely, so bump the two together and run :checkhealth review
+  # after moving the unstable input.
+  reviewNvim = pkgs.vimUtils.buildVimPlugin rec {
+    pname = "review.nvim";
+    version = "1.12.0";
+    src = pkgs.fetchFromGitHub {
+      owner = "georgeguimaraes";
+      repo = "review.nvim";
+      rev = "v${version}";
+      sha256 = "1gnh426wch00mm03nzmmwdhmnarkdg975v1xv31z4jybkrr9nfj6";
     };
+    # Reaches nvim transitively through codediff today; state it where it is required.
+    dependencies = [ pkgsUnstable.vimPlugins.nui-nvim ];
+    doCheck = false;
   };
 
   # nixpkgs currently fetches this revision from Codeberg, which returns 403.
@@ -160,9 +156,17 @@ in
       }
 
       {
-        plugin = pkgs.vimPlugins.diffview-nvim;
+        # From unstable: stable 26.05 is still on 2.45.x, which predates the
+        # explorer line stats and the API review.nvim expects.
+        plugin = pkgsUnstable.vimPlugins.codediff-nvim;
         type = "lua";
-        config = luaRequire "nixfiles.plugins.diffview";
+        config = luaRequire "nixfiles.plugins.codediff";
+      }
+
+      {
+        plugin = reviewNvim;
+        type = "lua";
+        config = luaRequire "nixfiles.plugins.review";
       }
 
       {
@@ -172,21 +176,9 @@ in
       }
 
       {
-        plugin = pkgs.vimPlugins.flash-nvim;
-        type = "lua";
-        config = luaRequire "nixfiles.plugins.flash";
-      }
-
-      {
         plugin = pkgs.vimPlugins.oil-nvim;
         type = "lua";
         config = luaRequire "nixfiles.plugins.oil";
-      }
-
-      {
-        plugin = pkgs.vimPlugins.comment-nvim;
-        type = "lua";
-        config = luaRequire "nixfiles.plugins.comment";
       }
 
       {
@@ -240,15 +232,6 @@ in
         plugin = nvimLint;
         type = "lua";
         config = luaRequire "nixfiles.plugins.lint";
-      }
-
-      {
-        plugin = codexNvim;
-        type = "lua";
-        config = ''
-          vim.g.nixfiles_codex_cmd = '${pkgsUnstable.codex}/bin/codex'
-          require('nixfiles.plugins.codex')
-        '';
       }
 
       {

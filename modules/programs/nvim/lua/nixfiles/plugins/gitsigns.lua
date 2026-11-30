@@ -1,4 +1,6 @@
-require("gitsigns").setup({
+local gitsigns = require("gitsigns")
+
+gitsigns.setup({
   current_line_blame = true,
   signs = {
     add = { text = "▎" },
@@ -10,4 +12,8 @@ require("gitsigns").setup({
   },
 })
 
-vim.keymap.set("n", "<leader>gf", "<cmd>Gitsigns diffthis<CR>", { desc = "Git diff current file" })
+-- Signs, blame and hunk motion only. Staging belongs to Neogit and the codediff
+-- explorer so there is exactly one place to do it.
+vim.keymap.set("n", "]h", function() gitsigns.nav_hunk("next") end, { desc = "Next hunk" })
+vim.keymap.set("n", "[h", function() gitsigns.nav_hunk("prev") end, { desc = "Previous hunk" })
+vim.keymap.set("n", "<leader>gp", gitsigns.preview_hunk, { desc = "Preview hunk" })

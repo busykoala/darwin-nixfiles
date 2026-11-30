@@ -53,8 +53,6 @@ let
     aws-sam-cli # AWS SAM app tooling
     awscli2 # AWS CLI
     pkgsUnstable.azure-cli # Azure CLI from unstable
-    pkgsUnstable.codex # OpenAI coding agent
-    opentofu # Terraform-compatible IaC
     rclone # Cloud file sync
   ];
 
@@ -70,7 +68,6 @@ let
     gh # Github cli
     git-crypt # Git file encryption
     gnumake # GNU Make
-    gnupg # GPG tools
     go # Go toolchain
     htop # Process viewer
     imagemagick # Image processing
@@ -83,11 +80,9 @@ let
     pnpm # JavaScript package manager
     poetry # Python package manager
     skim # Fuzzy finder
-    starship # Cross-shell prompt
     statix # Nix linter
     tcpdump # Packet capture
     tesseract # OCR engine
-    tmux # Terminal multiplexer
     uv # Python package manager
     yarn # JavaScript package manager
   ];

@@ -23,6 +23,13 @@
 - Match the project's existing patterns and tooling. Python: uv, ruff, pytest, basedpyright. JS/TS: the package manager the lockfile implies.
 - When library behaviour may have changed (Next.js, FastAPI, providers), check current docs (context7) instead of relying on memory.
 
+## Review handoff
+- Keep changes scoped to the task; no drive-by refactors, formatting or dependency bumps.
+- When done, state: affected directories, behavioural or architectural changes and why,
+  tests run with their results, and known risks.
+- Suggest a review order, highest-risk change first.
+- When answering review feedback, make targeted fixes and say which comments are resolved.
+
 ## Verification
 - Before saying something works, verify it: run the narrowest relevant tests first, then the broader suite if it is cheap.
 - After a non-trivial code change, run the /simplify skill on the diff and apply what it finds before reporting done.

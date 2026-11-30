@@ -9,7 +9,7 @@
 
     tf = "tofu";
     k = "kubectl";
-    la = "exa -hal --icons";
+    la = "eza -hal --icons";
     fuzzy = "sk -i -c 'rg {} --color=always' --ansi";
     y = "yazi";
 
@@ -18,7 +18,7 @@
 
     # Binary replacements
     # cat = "bat";
-    ls = "exa";
+    ls = "eza";
     diff = "delta";
     # find = "fd";
     du = "dust";

@@ -45,6 +45,10 @@
         side-by-side = true;
         zero-style = "syntax";
       };
+      # delta only stands in as the pager; it cannot resolve conflicts.
+      merge.tool = "codediff";
+      "mergetool \"codediff\"".cmd =
+        "nvim \"$MERGED\" -c \"CodeDiff --exit-on-close merge \\\"$MERGED\\\"\"";
       format.pretty = "%C(blue)%h%Creset %s %C(green)%d%Creset [%C(red)%an%Creset, %C(cyan)%cr%Creset] %C(bold reverse)%N%Creset";
       branch.autosetuprebase = "always";
       gpg.program = "${config.home.profileDirectory}/bin/gpg";

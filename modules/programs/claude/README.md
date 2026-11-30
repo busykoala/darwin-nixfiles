@@ -36,7 +36,12 @@ Per Python repo, for precise test selection: `uv add --dev pytest-testmon`.
 | `,aa` / `,ad` | accept / reject proposed diff (or `:w` / `:q` in the diff) |
 | `,am` | pick model |
 | `<C-]>` | leave the Claude terminal |
-| `,gv` | Diffview of everything changed so far |
+| `,gd` / `,gb` | CodeDiff: uncommitted changes / whole branch |
+| `,rr` / `,rb` | review the working tree / the branch |
+| `,rx` | send the review's comments into the Claude terminal |
+
+Inside a review, `i` annotates a line and `r` marks a file reviewed and jumps
+to the next unreviewed one. See `modules/programs/nvim/DOCS.md`.
 
 ## Opting out
 

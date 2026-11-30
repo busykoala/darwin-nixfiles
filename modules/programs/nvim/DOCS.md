@@ -2,8 +2,9 @@
 
 Leader key: `,`
 
-This setup is centered around native Neovim LSP, Snacks, Oil, Trouble, Gitsigns,
-Neogit, Diffview, render-markdown, Flash, and Codex.
+This setup is change-centric: you mostly read and review what Claude wrote
+rather than navigate files. It is centered around native Neovim LSP, Snacks,
+Oil, Trouble, Gitsigns, Neogit, CodeDiff, review.nvim and render-markdown.
 
 ## Find And Search
 
@@ -30,12 +31,8 @@ editing the listing and writing the buffer.
 
 | Key | Action |
 | --- | --- |
-| `,j` | Flash jump |
-| `,J` | Flash Treesitter jump |
 | `]r` | Next word reference |
 | `[r` | Previous word reference |
-
-Plain Vim `s` and `S` keep their normal substitute behavior.
 
 ## Code
 
@@ -49,7 +46,7 @@ Plain Vim `s` and `S` keep their normal substitute behavior.
 | `,cf` | Format buffer or selection |
 | `,cl` | Run linters |
 | `,cr` | Rename symbol |
-| `<C-/>` | Toggle comment |
+| `<C-/>` | Toggle comment (native `gc` / `gcc`) |
 
 Completion is provided by `blink.cmp`. Formatting uses `conform.nvim`, linting
 uses `nvim-lint`, and language intelligence uses native Neovim LSP.
@@ -68,11 +65,61 @@ uses `nvim-lint`, and language intelligence uses native Neovim LSP.
 | Key | Action |
 | --- | --- |
 | `,gg` | Open Neogit |
-| `,gf` | Diff current file with Gitsigns |
-| `,gh` | Current file history |
-| `,gH` | Repository history |
-| `,gv` | Open Diffview |
-| `,gV` | Close Diffview |
+| `,gd` | Uncommitted changes (CodeDiff) |
+| `,gb` | Branch changes against `main` (CodeDiff) |
+| `,gh` | Repository history (CodeDiff) |
+| `,gs` | Changed files picker |
+| `,gf` | Current file history |
+| `,gp` | Preview hunk |
+| `]h` / `[h` | Next / previous hunk |
+
+Inside CodeDiff: `q` close, `,e` focus the change tree, `,E` toggle it,
+`]c` / `[c` hunk, `]f` / `[f` file, `-` stage, `t` toggle layout, `g?` help.
+Staging lives in Neogit and the CodeDiff tree only, never in Gitsigns, so there
+is one place to do it.
+
+`git mergetool` opens the same three-way CodeDiff view.
+
+## Claude
+
+| Key | Action |
+| --- | --- |
+| `,ac` | Toggle Claude |
+| `,af` | Focus Claude |
+| `,ar` | Resume a session |
+| `,aC` | Continue the last session |
+| `,ab` | Add the current buffer as context |
+| `,as` | Send selection (visual) or add the file under the cursor in Oil |
+| `,aa` | Accept the proposed diff (also `:w`) |
+| `,ad` | Reject the proposed diff (also `:q`) |
+| `,am` | Select model |
+
+Inside the Claude terminal keys go to Claude, so window movement needs terminal
+mappings: `<C-]>` returns to the previous window and `<C-w>` + `hjkl`/arrows
+moves between splits.
+
+## Review
+
+The review loop for agent-written code: read the change, annotate it, send the
+annotations back, repeat.
+
+| Key | Action |
+| --- | --- |
+| `,rr` | Review working tree |
+| `,rb` | Review branch against `main` |
+| `,rc` | Review commits |
+| `,rx` | Send review to Claude |
+
+Inside a review: `i` annotate the line, `F` annotate the file, `r` mark
+reviewed and jump to the next unreviewed file, `<Tab>` / `<S-Tab>` cycle
+unreviewed files, `]n` / `[n` cycle comments, `c` list them, `C` export, `?`
+help.
+
+`,rx`, `C` and closing with `q` all do the same thing: write the markdown
+straight into the running Claude terminal, falling back to the clipboard with a
+warning when no terminal is open. Comments persist
+per repository in `~/.local/share/nvim/review/`, and a reviewed mark is
+invalidated when either side of its hunk changes.
 
 ## Markdown And Notes
 
@@ -86,24 +133,6 @@ Use `,st` to search todo comments and `,uc` to toggle Markdown conceal.
 | `,tt` | Toggle right-side terminal |
 | `<Esc><Esc>` | Leave terminal mode |
 | `,ih` | Image hover preview |
-
-## Codex
-
-| Key | Action |
-| --- | --- |
-| `,cc` | Toggle Codex |
-
-Only `,cc` is mapped for Codex. Other Codex features are available as commands:
-
-| Command | Action |
-| --- | --- |
-| `:Codex` | Toggle the Codex terminal |
-| `:CodexSend` | Send visual selection or tree selection |
-| `:CodexAdd <path> [start] [end]` | Add a file, directory, or line range |
-| `:CodexTreeAdd` | Add selected Oil file entries |
-
-Codex slash commands inside the terminal remain the preferred place for model,
-speed, context, and similar chat settings.
 
 ## UI Toggles
 

@@ -52,3 +52,11 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
     vim.w.matchnonascii = vim.fn.matchadd("ErrorMsg", "[\\x7f-\\xff]", -1)
   end,
 })
+
+-- Native gc/gcc (Neovim >= 0.10) behind both terminal encodings of Ctrl-/.
+-- remap is required: gcc is itself a mapping.
+local comment = { remap = true, desc = "Toggle comment" }
+vim.keymap.set("n", "<C-/>", "gcc", comment)
+vim.keymap.set("n", "<C-_>", "gcc", comment)
+vim.keymap.set("x", "<C-/>", "gc", comment)
+vim.keymap.set("x", "<C-_>", "gc", comment)

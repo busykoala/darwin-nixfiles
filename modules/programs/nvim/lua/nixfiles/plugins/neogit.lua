@@ -1,6 +1,7 @@
 require("neogit").setup({
   integrations = {
-    diffview = true,
+    codediff = true,
+    snacks = true,
   },
 })
 
