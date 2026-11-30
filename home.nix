@@ -1,3 +1,9 @@
+{ pkgs, ... }:
+let
+  # sdkmanager treats the parent of cmdline-tools/latest as the SDK root, which
+  # is where the android-commandlinetools cask unpacks.
+  androidSdkRoot = "/opt/homebrew/share/android-commandlinetools";
+in
 {
   imports = [
     ./modules/aliases.nix
@@ -21,7 +27,23 @@
       NIX_SSL_CERT_FILE = "/etc/nix/macos-keychain.crt";
       SSL_CERT_FILE = "/etc/nix/macos-keychain.crt";
       NODE_EXTRA_CA_CERTS = "/etc/nix/macos-keychain.crt";
+
+      # Android toolchain: JDK from Nix, SDK from the Homebrew cmdline-tools
+      # cask. Gradle reads JAVA_HOME; the Android tools read ANDROID_HOME.
+      JAVA_HOME = "${pkgs.temurin-bin-21}";
+      ANDROID_HOME = androidSdkRoot;
+      ANDROID_SDK_ROOT = androidSdkRoot; # deprecated, still read by older tools
     };
+
+    # SDK tool directories only. These binary names exist nowhere else, so
+    # prepending them shadows nothing. /opt/homebrew/bin is deliberately absent
+    # here and appended in modules/programs/zsh.nix instead, so Homebrew can
+    # never shadow a Nix-provided tool. platform-tools precedes the cask's adb.
+    sessionPath = [
+      "${androidSdkRoot}/cmdline-tools/latest/bin"
+      "${androidSdkRoot}/platform-tools"
+      "${androidSdkRoot}/emulator"
+    ];
   };
 
   programs.home-manager.enable = true;

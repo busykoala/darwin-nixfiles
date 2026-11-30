@@ -18,6 +18,10 @@
     ];
 
     casks = [
+      # Provides sdkmanager/avdmanager and the writable SDK root at
+      # $HOMEBREW_PREFIX/share/android-commandlinetools. Nix cannot own this:
+      # sdkmanager installs into its own root at runtime.
+      "android-commandlinetools"
       "android-platform-tools"
       "brave-browser"
       "libreoffice"

@@ -37,6 +37,18 @@ let
     zip # Zip archiver
   ];
 
+  androidTools = with pkgs; [
+    # NOT pkgs.jdk/openjdk: its meta.platforms lists no darwin, so
+    # onlyAvailableOnHost silently drops it and you end up with no Java at all
+    # and no error. temurin-bin-21 is the prebuilt aarch64-darwin JDK and is the
+    # version the Android Gradle Plugin 8.13 / Gradle 8.14 pair targets.
+    #
+    # The Android SDK itself is deliberately NOT here: sdkmanager has to write
+    # into the SDK root, and a /nix/store path is read-only. The cmdline-tools
+    # cask in modules/homebrew.nix owns that root instead.
+    temurin-bin-21 # Eclipse Temurin JDK 21 for Gradle and the Android SDK tools
+  ];
+
   cloudTools = with pkgs; [
     aws-sam-cli # AWS SAM app tooling
     awscli2 # AWS CLI
@@ -55,6 +67,7 @@ let
     ffmpeg # Media conversion
     file # File type detection
     gcc # C/C++ compiler
+    gh # Github cli
     git-crypt # Git file encryption
     gnumake # GNU Make
     gnupg # GPG tools
@@ -114,6 +127,7 @@ let
   packages =
     onlyAvailableOnHost (
       coreTools
+      ++ androidTools
       ++ cloudTools
       ++ developerTools
       ++ kubernetesTools

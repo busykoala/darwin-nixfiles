@@ -92,6 +92,12 @@
         if [ -d "/Applications/Little Snitch.app/Contents/Components" ]; then
           export PATH="/Applications/Little Snitch.app/Contents/Components:$PATH"
         fi
+
+        # Homebrew shims (sdkmanager, avdmanager, apkanalyzer). Appended, never
+        # prepended, so Nix-provided tools keep priority.
+        if [ -d /opt/homebrew/bin ]; then
+          export PATH="$PATH:/opt/homebrew/bin"
+        fi
       '';
       oh-my-zsh = {
         enable = true;
