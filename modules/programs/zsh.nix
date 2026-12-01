@@ -1,4 +1,7 @@
 { lib, ... }:
+let
+  colors = import ../lib/colors.nix;
+in
 {
   programs = {
     starship = {
@@ -10,14 +13,7 @@
         palette = "tokyo-night";
 
         palettes."tokyo-night" = {
-          blue = "#7aa2f7";
-          cyan = "#7dcfff";
-          fg = "#c0caf5";
-          green = "#9ece6a";
-          orange = "#ff9e64";
-          purple = "#bb9af7";
-          red = "#f7768e";
-          yellow = "#e0af68";
+          inherit (colors) blue cyan fg green orange purple red yellow;
         };
 
         character = {
@@ -93,6 +89,11 @@
         # Ahead of oh-my-zsh's compinit, so the fpath+= inside registers.
         # ~/.zprofile used to get that ordering for free by running first.
         (lib.mkBefore ''
+          # One compdump for all hosts and zsh versions; oh-my-zsh only sets
+          # ZSH_COMPDUMP when it is unset.
+          export ZSH_COMPDUMP="''${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+          mkdir -p "''${ZSH_COMPDUMP%/*}"
+
           if [ -f "$HOME/.orbstack/shell/init.zsh" ]; then
             source "$HOME/.orbstack/shell/init.zsh"
           fi

@@ -1,5 +1,34 @@
 { config, ... }:
+let
+  colors = import ../lib/colors.nix;
+in
 {
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    options = {
+      features = "tokyo-night";
+      navigate = true;
+      line-numbers = true;
+      side-by-side = true;
+      "tokyo-night" = {
+        dark = true;
+        file-style = "bold ${colors.blue}";
+        hunk-header-style = "omit";
+        line-numbers-left-style = colors.comment;
+        line-numbers-minus-style = colors.red;
+        line-numbers-plus-style = colors.green;
+        line-numbers-right-style = colors.comment;
+        minus-emph-style = "syntax ${colors.diff.minusEmphBg}";
+        minus-style = "syntax ${colors.diff.minusBg}";
+        plus-emph-style = "syntax ${colors.diff.plusEmphBg}";
+        plus-style = "syntax ${colors.diff.plusBg}";
+        side-by-side = true;
+        zero-style = "syntax";
+      };
+    };
+  };
+
   programs.git = {
     enable = true;
     ignores = [
@@ -20,30 +49,8 @@
       user.email = "matthias@busykoala.io";
       user.name = "Matthias Osswald";
       core = {
-        pager = "delta --features tokyo-night";
         editor = "nvim";
         whitespace = "fix,-indent-with-non-tab,trailing-space,cr-at-eol";
-      };
-      delta = {
-        features = "tokyo-night";
-        navigate = true;
-        line-numbers = true;
-        side-by-side = true;
-      };
-      "delta \"tokyo-night\"" = {
-        dark = true;
-        file-style = "bold #7aa2f7";
-        hunk-header-style = "omit";
-        line-numbers-left-style = "#565f89";
-        line-numbers-minus-style = "#f7768e";
-        line-numbers-plus-style = "#9ece6a";
-        line-numbers-right-style = "#565f89";
-        minus-emph-style = "syntax #3b1f2b";
-        minus-style = "syntax #2d202f";
-        plus-emph-style = "syntax #233b2b";
-        plus-style = "syntax #1f2d2b";
-        side-by-side = true;
-        zero-style = "syntax";
       };
       # delta only stands in as the pager; it cannot resolve conflicts.
       merge.tool = "codediff";

@@ -22,7 +22,6 @@
     diff = "delta";
     # find = "fd";
     du = "dust";
-    df = "dua";
     # grep = "rg";
     fzf = "sk --preview 'bat --color=always {}'";
     # curl = "xh";

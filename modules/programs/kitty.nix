@@ -1,5 +1,6 @@
-{ pkgs, ... }:
+{ config, ... }:
 let
+  colors = import ../lib/colors.nix;
   backgroundImage = ../../assets/tokyo-night-cyberpunk.png;
 in
 {
@@ -21,38 +22,38 @@ in
       macos_option_as_alt = "both";
       tab_bar_style = "powerline";
       tab_powerline_style = "slanted";
-      active_tab_background = "#7aa2f7";
-      active_tab_foreground = "#1a1b26";
-      inactive_tab_background = "#24283b";
-      inactive_tab_foreground = "#a9b1d6";
+      active_tab_background = colors.blue;
+      active_tab_foreground = colors.bg;
+      inactive_tab_background = colors.bgDark;
+      inactive_tab_foreground = colors.fgDim;
 
       background_image = "${backgroundImage}";
       background_image_layout = "scaled";
       background_image_opacity = "0.14";
 
-      background = "#1a1b26";
-      foreground = "#c0caf5";
-      cursor = "#c0caf5";
-      selection_background = "#33467c";
-      selection_foreground = "#c0caf5";
+      background = colors.bg;
+      foreground = colors.fg;
+      cursor = colors.fg;
+      selection_background = colors.selection;
+      selection_foreground = colors.fg;
 
-      color0 = "#15161e";
-      color1 = "#f7768e";
-      color2 = "#9ece6a";
-      color3 = "#e0af68";
-      color4 = "#7aa2f7";
-      color5 = "#bb9af7";
-      color6 = "#7dcfff";
-      color7 = "#a9b1d6";
+      color0 = colors.black;
+      color1 = colors.red;
+      color2 = colors.green;
+      color3 = colors.yellow;
+      color4 = colors.blue;
+      color5 = colors.purple;
+      color6 = colors.cyan;
+      color7 = colors.fgDim;
 
-      color8 = "#414868";
-      color9 = "#f7768e";
-      color10 = "#9ece6a";
-      color11 = "#e0af68";
-      color12 = "#7aa2f7";
-      color13 = "#bb9af7";
-      color14 = "#7dcfff";
-      color15 = "#c0caf5";
+      color8 = colors.bgHighlight;
+      color9 = colors.red;
+      color10 = colors.green;
+      color11 = colors.yellow;
+      color12 = colors.blue;
+      color13 = colors.purple;
+      color14 = colors.cyan;
+      color15 = colors.fg;
     };
 
     # Advanced config goes here
@@ -61,7 +62,7 @@ in
       modify_font baseline 2
       startup_session full
       confirm_os_window_close 0
-      shell ${pkgs.tmux}/bin/tmux new-session -A -D -s main
+      shell ${config.programs.tmux.package}/bin/tmux new-session -A -D -s main
     '';
   };
 }

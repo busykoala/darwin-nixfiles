@@ -1,5 +1,6 @@
 { config, pkgs, pkgsUnstable, lib, ... }:
 let
+  constants = import ../lib/constants.nix;
   nixfilesNvim = pkgs.vimUtils.buildVimPlugin {
     pname = "nixfiles-nvim";
     version = "2026-05-28";
@@ -217,6 +218,7 @@ in
         type = "lua";
         config = ''
           vim.g.nixfiles_ltex_cmd = '${pkgs.ltex-ls}/bin/ltex-ls'
+          vim.g.nixfiles_languagetool_url = 'http://localhost:${toString constants.languagetoolPort}/'
           require('nixfiles.plugins.lsp')
         '';
       }

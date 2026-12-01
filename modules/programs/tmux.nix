@@ -1,6 +1,9 @@
 { pkgs, ... }:
 let
-  statusRight = ../../assets/tmux-status-right.sh;
+  colors = import ../lib/colors.nix;
+  statusRight = pkgs.replaceVars ../../assets/tmux-status-right.sh {
+    inherit (colors) bg bgDark bgHighlight border blue cyan green yellow red fg;
+  };
 in
 {
   programs.tmux = {
@@ -13,19 +16,19 @@ in
       set -g allow-passthrough on
 
       ##### Theme: Tokyo Night #####
-      set-option -g status-style "bg=#1a1b26,fg=#a9b1d6"
-      set-option -g status-left-style "bg=#1a1b26,fg=#a9b1d6"
-      set-option -g status-right-style "bg=#1a1b26,fg=#a9b1d6"
-      set-option -g message-style "bg=#24283b,fg=#7aa2f7"
-      set-option -g message-command-style "bg=#24283b,fg=#7aa2f7"
-      set-option -g pane-border-style "fg=#3b4261"
-      set-option -g pane-active-border-style "fg=#7aa2f7"
-      set-option -g mode-style "bg=#7aa2f7,fg=#1a1b26"
+      set-option -g status-style "bg=${colors.bg},fg=${colors.fgDim}"
+      set-option -g status-left-style "bg=${colors.bg},fg=${colors.fgDim}"
+      set-option -g status-right-style "bg=${colors.bg},fg=${colors.fgDim}"
+      set-option -g message-style "bg=${colors.bgDark},fg=${colors.blue}"
+      set-option -g message-command-style "bg=${colors.bgDark},fg=${colors.blue}"
+      set-option -g pane-border-style "fg=${colors.border}"
+      set-option -g pane-active-border-style "fg=${colors.blue}"
+      set-option -g mode-style "bg=${colors.blue},fg=${colors.bg}"
       set-option -g window-status-separator ""
-      set-option -g window-status-style "bg=#1a1b26,fg=#565f89"
-      set-option -g window-status-current-style "bg=#7aa2f7,fg=#1a1b26,bold"
-      set-option -g window-status-format "#[fg=#565f89,bg=#1a1b26]  #I:#W  "
-      set-option -g window-status-current-format "#[fg=#1a1b26,bg=#7aa2f7,bold] #I:#W #[fg=#7aa2f7,bg=#1a1b26,nobold]"
+      set-option -g window-status-style "bg=${colors.bg},fg=${colors.comment}"
+      set-option -g window-status-current-style "bg=${colors.blue},fg=${colors.bg},bold"
+      set-option -g window-status-format "#[fg=${colors.comment},bg=${colors.bg}]  #I:#W  "
+      set-option -g window-status-current-format "#[fg=${colors.bg},bg=${colors.blue},bold] #I:#W #[fg=${colors.blue},bg=${colors.bg},nobold]"
 
       ##### Status Bar Layout #####
       set-option -g status "on"
@@ -36,7 +39,7 @@ in
       set -g status-interval 5
 
       # Left: session, window:pane and active tmux states.
-      set-option -g status-left "#[fg=#1a1b26,bg=#7aa2f7,bold]  #S #[fg=#7aa2f7,bg=#24283b,nobold]#[fg=#c0caf5,bg=#24283b,bold] #I:#P #[fg=#24283b,bg=#1a1b26,nobold]#{?window_zoomed_flag,#[fg=#1a1b26]#[bg=#bb9af7]#[bold] ZOOM #[fg=#bb9af7]#[bg=#1a1b26]#[nobold],}#{?pane_synchronized,#[fg=#1a1b26]#[bg=#e0af68]#[bold] SYNC #[fg=#e0af68]#[bg=#1a1b26]#[nobold],}#{?client_prefix,#[fg=#1a1b26]#[bg=#f7768e]#[bold] PREFIX #[fg=#f7768e]#[bg=#1a1b26]#[nobold],} "
+      set-option -g status-left "#[fg=${colors.bg},bg=${colors.blue},bold]  #S #[fg=${colors.blue},bg=${colors.bgDark},nobold]#[fg=${colors.fg},bg=${colors.bgDark},bold] #I:#P #[fg=${colors.bgDark},bg=${colors.bg},nobold]#{?window_zoomed_flag,#[fg=${colors.bg}]#[bg=${colors.purple}]#[bold] ZOOM #[fg=${colors.purple}]#[bg=${colors.bg}]#[nobold],}#{?pane_synchronized,#[fg=${colors.bg}]#[bg=${colors.yellow}]#[bold] SYNC #[fg=${colors.yellow}]#[bg=${colors.bg}]#[nobold],}#{?client_prefix,#[fg=${colors.bg}]#[bg=${colors.red}]#[bold] PREFIX #[fg=${colors.red}]#[bg=${colors.bg}]#[nobold],} "
 
       # Right: local/remote identity, VPN, Kubernetes, battery and time.
       set-option -g status-right "#(${pkgs.bash}/bin/bash ${statusRight} #{pane_pid})"

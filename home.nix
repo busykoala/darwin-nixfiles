@@ -15,7 +15,6 @@ in
 
   home = {
     stateVersion = "25.05";
-    file = { };
 
     # Trust whatever macOS trusts. The nix-provided curl/git/node/openssl
     # otherwise verify against the Mozilla-derived bundle in pkgs.cacert, which

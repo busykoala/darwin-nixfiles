@@ -1,4 +1,4 @@
-{ config, userName, ... }:
+{ config, ... }:
 {
   # Starts the engine without the GUI app: macOS keeps a permanent "Running in
   # Background" Dock tile for any app that exits leaving subordinates alive.
@@ -8,8 +8,8 @@
       Label = "org.nix-darwin.orbstack-engine";
       ProgramArguments = [ "${config.homebrew.prefix}/bin/orbctl" "start" ];
       RunAtLoad = true;
-      StandardOutPath = "/Users/${userName}/Library/Logs/orbstack-engine.log";
-      StandardErrorPath = "/Users/${userName}/Library/Logs/orbstack-engine.err";
+      StandardOutPath = "${config.system.primaryUserHome}/Library/Logs/orbstack-engine.log";
+      StandardErrorPath = "${config.system.primaryUserHome}/Library/Logs/orbstack-engine.err";
     };
   };
 }

@@ -37,7 +37,8 @@ local servers = {
         completionEnabled = true,
         diagnosticSeverity = "warning",
         language = "en-US",
-        languageToolHttpServerUri = "http://localhost:8081/",
+        -- Port is owned by modules/lib/constants.nix via languagetool.nix.
+        languageToolHttpServerUri = vim.g.nixfiles_languagetool_url,
       },
     },
   },

@@ -13,7 +13,6 @@ let
     curl # HTTP client
     eza # Modern ls
     fd # Fast file finder
-    fzf # Fuzzy finder
     jq # JSON processor
     ripgrep # Fast text search
     rsync # File sync (newer than the rsync macOS ships)
@@ -47,20 +46,17 @@ let
 
   developerTools = with pkgs; [
     deadnix # Dead Nix code finder
-    delta # Git diff viewer
     dive # Container image explorer
     dua # Disk usage analyzer
     dust # Disk usage viewer
     ffmpeg # Media conversion
     file # File type detection
-    gcc # C/C++ compiler
     gh # Github cli
     git-crypt # Git file encryption
     gnumake # GNU Make
     go # Go toolchain
     htop # Process viewer
     imagemagick # Image processing
-    inetutils # Network utilities
     jwt-cli # JWT decoder
     libsndfile # Audio file library
     littlesnitchNixRules # Repair Little Snitch rules after Nix store path changes

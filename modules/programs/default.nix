@@ -3,6 +3,7 @@
   imports = [
     ./claude-code.nix
     ./kitty.nix
+    ./languagetool.nix
     ./direnv.nix
     ./git.nix
     ./gpg.nix

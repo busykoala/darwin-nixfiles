@@ -2,16 +2,16 @@
 
 pane_pid="$1"
 
-bg_base="#1a1b26"
-bg_dark="#24283b"
-bg_mid="#414868"
-bg_soft="#3b4261"
-blue="#7aa2f7"
-cyan="#7dcfff"
-green="#9ece6a"
-yellow="#e0af68"
-red="#f7768e"
-fg="#c0caf5"
+bg_base="@bg@"
+bg_dark="@bgDark@"
+bg_mid="@bgHighlight@"
+bg_soft="@border@"
+blue="@blue@"
+cyan="@cyan@"
+green="@green@"
+yellow="@yellow@"
+red="@red@"
+fg="@fg@"
 
 segment() {
   local left_bg="$1"

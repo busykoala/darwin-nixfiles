@@ -48,7 +48,7 @@ in
       if [ -x "$littlesnitch_cli" ]; then
         echo "repairing Little Snitch rules for active Nix paths..."
         env \
-          HOME=${pkgs.lib.escapeShellArg "/Users/${userName}"} \
+          HOME=${pkgs.lib.escapeShellArg config.system.primaryUserHome} \
           USER=${pkgs.lib.escapeShellArg userName} \
           SUDO_USER=${pkgs.lib.escapeShellArg userName} \
           PATH="/etc/profiles/per-user/${userName}/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -73,8 +73,17 @@ in
     reattach = true;
   };
 
-  users.users.${userName} = {
-    name = userName;
-    home = "/Users/${userName}";
+  users = {
+    # Managing an existing user needs it in knownUsers (matched by uid); the
+    # shell then points at /run/current-system/sw/bin/zsh, so login shells run
+    # the Nix zsh instead of the older /bin/zsh and stop producing a second
+    # compdump family.
+    knownUsers = [ userName ];
+    users.${userName} = {
+      name = userName;
+      uid = 501;
+      home = "/Users/${userName}";
+      shell = pkgs.zsh;
+    };
   };
 }
