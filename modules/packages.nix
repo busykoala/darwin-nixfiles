@@ -27,6 +27,7 @@ let
     fzf # Fuzzy finder
     jq # JSON processor
     ripgrep # Fast text search
+    rsync # File sync (newer than the rsync macOS ships)
     tree # Directory tree viewer
     unzip # Zip extraction
     watch # Repeated command runner

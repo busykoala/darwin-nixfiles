@@ -42,8 +42,11 @@ in
         orientation = "bottom";
         persistent-apps = [ ];
         show-recents = false;
+        wvous-br-corner = 14; # Quick Note
       };
       NSGlobalDomain = {
+        AppleInterfaceStyle = "Dark";
+        NSAutomaticCapitalizationEnabled = false;
         NSAutomaticSpellingCorrectionEnabled = false;
         "com.apple.swipescrolldirection" = false;
         InitialKeyRepeat = 15;

@@ -4,14 +4,22 @@
     enable = true;
 
     onActivation = {
-      cleanup = "none";
+      # Not "zap": that would also delete app data such as the Little Snitch
+      # rule database and Proton accounts.
+      cleanup = "uninstall";
       extraEnv = {
         HOMEBREW_NO_ANALYTICS = "1";
         HOMEBREW_NO_ENV_HINTS = "1";
       };
     };
 
-    masApps = { };
+    masApps = {
+      Amphetamine = 937984704;
+      Numbers = 409203825;
+      TextSniper = 1528890965;
+      "Windows App" = 1295203466;
+      WireGuard = 1451685025;
+    };
 
     brews = [
       "widelands"
@@ -24,10 +32,26 @@
       "android-commandlinetools"
       "android-platform-tools"
       "brave-browser"
+      "forklift"
+      "google-drive" # Also installs the Docs/Sheets/Slides shortcut apps
       "libreoffice"
+      "micro-snitch"
+      "microsoft-edge"
+      "orbstack"
+      "proton-drive"
+      "proton-mail"
+      "proton-pass"
+      "protonvpn"
       "raycast"
       "shottr"
+      "signal"
+      "zoom"
     ];
+
+    # Installed by hand and kept that way: little-snitch (root daemon plus the
+    # rule database darwin.nix repairs) and displaylink (driver extension needing
+    # manual approval). Both are outside Homebrew, so cleanup above ignores them
+    # - but brew-installing either would make the next rebuild remove it.
   };
 
   # The formula provides a binary but no app bundle for Finder or Raycast.

@@ -1,3 +1,4 @@
+{ lib, ... }:
 {
   programs = {
     starship = {
@@ -88,17 +89,26 @@
       enable = true;
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
-      initContent = ''
-        if [ -d "/Applications/Little Snitch.app/Contents/Components" ]; then
-          export PATH="/Applications/Little Snitch.app/Contents/Components:$PATH"
-        fi
+      initContent = lib.mkMerge [
+        # Ahead of oh-my-zsh's compinit, so the fpath+= inside registers.
+        # ~/.zprofile used to get that ordering for free by running first.
+        (lib.mkBefore ''
+          if [ -f "$HOME/.orbstack/shell/init.zsh" ]; then
+            source "$HOME/.orbstack/shell/init.zsh"
+          fi
+        '')
+        ''
+          if [ -d "/Applications/Little Snitch.app/Contents/Components" ]; then
+            export PATH="/Applications/Little Snitch.app/Contents/Components:$PATH"
+          fi
 
-        # Homebrew shims (sdkmanager, avdmanager, apkanalyzer). Appended, never
-        # prepended, so Nix-provided tools keep priority.
-        if [ -d /opt/homebrew/bin ]; then
-          export PATH="$PATH:/opt/homebrew/bin"
-        fi
-      '';
+          # Homebrew shims (sdkmanager, avdmanager, apkanalyzer). Appended, never
+          # prepended, so Nix-provided tools keep priority.
+          if [ -d /opt/homebrew/bin ]; then
+            export PATH="$PATH:/opt/homebrew/bin"
+          fi
+        ''
+      ];
       oh-my-zsh = {
         enable = true;
         plugins = [

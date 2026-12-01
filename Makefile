@@ -5,6 +5,7 @@
 HOSTS := Matthiass-MacBook-Air matthiass-macbook-pro
 LITTLESNITCH_NIX_RULES ?= /etc/profiles/per-user/$(USER)/bin/littlesnitch-nix-rules
 LITTLESNITCH_CLI ?= /Applications/Little Snitch.app/Contents/Components/littlesnitch
+BREW ?= /opt/homebrew/bin/brew
 
 # Default target
 help:
@@ -12,7 +13,7 @@ help:
 	@echo "  make help          - Display this help message"
 	@echo "  make rebuild       - Rebuild and switch to the new configuration"
 	@echo "  make update        - Update flake inputs and rebuild"
-	@echo "  make clean         - Run normal Nix garbage collection"
+	@echo "  make clean         - Run Nix garbage collection and Homebrew cleanup"
 	@echo "  make deep-clean    - Run aggressive cleanup of stubborn store paths"
 	@echo "  make format        - Format the Nix files using nixpkgs-fmt"
 	@echo "  make check         - Run flake, formatting, statix, deadnix, and dry-run build checks"
@@ -36,9 +37,9 @@ littlesnitch-rules:
 update:
 	@echo "⬆️  Updating flake inputs..."
 	@nix flake update
-	@if [ -x /opt/homebrew/bin/brew ]; then \
+	@if [ -x "$(BREW)" ]; then \
 		echo "🍺 Updating Homebrew..."; \
-		/opt/homebrew/bin/brew update; \
+		"$(BREW)" update; \
 	fi
 	@$(MAKE) --no-print-directory rebuild
 
@@ -46,12 +47,20 @@ clean:
 	@echo "🧹 Running garbage collection..."
 	nix-collect-garbage --delete-older-than 7d
 	sudo -H nix-collect-garbage --delete-older-than 7d
+	@if [ -x "$(BREW)" ]; then \
+		echo "🍺 Removing superseded Homebrew versions and stale downloads..."; \
+		"$(BREW)" cleanup; \
+	fi
 
 deep-clean:
 	@echo "🧨 Running deep cleanup..."
 	@if [ "$$REALLY_DEEP_CLEAN" != "1" ]; then \
 		echo "Refusing deep cleanup without REALLY_DEEP_CLEAN=1."; \
 		exit 1; \
+	fi
+	@if [ -x "$(BREW)" ]; then \
+		echo "   Discarding every cached Homebrew download..."; \
+		"$(BREW)" cleanup --prune=all; \
 	fi
 	@tmp_user_log=$$(mktemp /tmp/nix-gc-user.XXXXXX.log); \
 	tmp_system_log=$$(mktemp /tmp/nix-gc-system.XXXXXX.log); \
