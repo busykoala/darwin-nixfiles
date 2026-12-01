@@ -1,0 +1,122 @@
+{
+  "name": "nixfiles dev baseline",
+  "description": "Curated allows for routine development traffic (package registries, git hosting, Nix caches) plus full web access for browsers. Managed in the nixfiles repo; employer-specific endpoints are deliberately absent and should go through normal alert prompts.",
+  "rules": [
+    {
+      "action": "allow",
+      "process": "/run/current-system/sw/bin/nix",
+      "notes": "nix (system profile): Nix binary caches",
+      "remote-domains": [
+        "nixos.org",
+        "determinate.systems",
+        "flakehub.com"
+      ],
+      "ports": "443",
+      "protocol": "tcp"
+    },
+    {
+      "action": "allow",
+      "process": "/usr/local/bin/determinate-nixd",
+      "notes": "determinate-nixd: Nix binary caches",
+      "remote-domains": [
+        "nixos.org",
+        "determinate.systems",
+        "flakehub.com"
+      ],
+      "ports": "443",
+      "protocol": "tcp"
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "nixos.org",
+        "determinate.systems",
+        "flakehub.com"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "Nix binary caches. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "github.com",
+        "githubusercontent.com",
+        "ghcr.io"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "GitHub (git, gh, brew taps, releases). Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "brew.sh"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "Homebrew. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "npmjs.org"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "npm registry. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "pypi.org",
+        "pythonhosted.org"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "Python package index. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "golang.org"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "Go module proxy. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "any",
+      "remote-domains": [
+        "docker.io",
+        "docker.com"
+      ],
+      "ports": "443",
+      "protocol": "tcp",
+      "notes": "Docker Hub. Domain-scoped so it works for every store path a tool is built at."
+    },
+    {
+      "action": "allow",
+      "process": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+      "remote": "any",
+      "ports": "80,443",
+      "protocol": "tcp",
+      "notes": "Brave: full web access on web ports."
+    },
+    {
+      "action": "allow",
+      "process": "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+      "remote": "any",
+      "ports": "80,443",
+      "protocol": "tcp",
+      "notes": "Edge: full web access on web ports."
+    }
+  ]
+}

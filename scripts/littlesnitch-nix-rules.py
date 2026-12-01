@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import glob as globmod
 import hashlib
 import json
 import os
@@ -507,6 +508,60 @@ def drop_reason(rule: dict[str, Any]) -> str | None:
     return None
 
 
+EPHEMERAL_PREFIXES = ("/private/tmp/", "/tmp/", "/private/var/folders/")
+
+
+def process_target_exists(model: dict[str, Any], value: Any) -> bool | None:
+    """Whether the executable a rule is keyed on still exists.
+
+    Returns None when existence cannot be determined; callers must treat
+    None as "keep the rule".
+    """
+    if not isinstance(value, str):
+        return None
+    if value.startswith("/"):
+        path = value.rstrip("/")
+        return os.path.exists(path) or bool(globmod.glob(path))
+    if value.startswith("path."):
+        return bool(globmod.glob("/" + value[len("path."):]))
+    if value.startswith("identifier."):
+        ident = value[len("identifier."):]
+        if ident.startswith(("APPLE/", "SHA256/")):
+            return None
+        seen = model.get("lastSeenExecutableByCodeIdentifier")
+        last = seen.get(ident) if isinstance(seen, dict) else None
+        # Only trust stable absolute paths; path globs recorded here tend to
+        # point at ephemeral locations such as /private/tmp.
+        if isinstance(last, str) and last.startswith("/"):
+            if last.startswith(EPHEMERAL_PREFIXES):
+                return None
+            return os.path.exists(last)
+        return None
+    return None
+
+
+def dead_rule_reason(model: dict[str, Any], rule: dict[str, Any]) -> str | None:
+    """Prune reason for rules whose subject no longer exists on disk.
+
+    Factory rules are never pruned: they describe the OS, not installed
+    software. Runs on the rewritten rule, so repairable /nix/store paths have
+    already been mapped to live ones and only genuinely dead ones remain.
+    """
+    if rule.get("origin") == "factory":
+        return None
+    if process_target_exists(model, rule.get("process")) is False:
+        return "dead_process_rules_pruned"
+    via = rule.get("via")
+    if (
+        isinstance(via, str)
+        and via.startswith("/")
+        and not via.startswith(EPHEMERAL_PREFIXES)
+        and not os.path.exists(via)
+    ):
+        return "dead_via_rules_pruned"
+    return None
+
+
 def replacement_for(
     model: dict[str, Any], value: str, resolver: Resolver
 ) -> tuple[str | None, str | None]:
@@ -584,6 +639,7 @@ def unresolved_ref(
 
 def repair_model(
     model: dict[str, Any],
+    prune_dead: bool = False,
 ) -> tuple[dict[str, Any], Counter[str], list[str]]:
     old_paths = collect_referenced_paths(model)
     candidates = discover_candidates(old_paths)
@@ -611,6 +667,9 @@ def repair_model(
             continue
 
         updated, rule_stats, rewritten_paths = rewrite_rule(model, rule, resolver)
+        if prune_dead and (dead := dead_rule_reason(model, updated)):
+            stats[dead] += 1
+            continue
         stats.update(rule_stats)
         referenced.update(rule_paths(updated))
         referenced.update(rewritten_paths)
@@ -715,6 +774,14 @@ def parse_args() -> argparse.Namespace:
         help=f"Little Snitch CLI path. Defaults to {LITTLESNITCH_CLI}.",
     )
     parser.add_argument(
+        "--prune-dead",
+        action="store_true",
+        help=(
+            "Also drop rules whose process or via executable no longer exists "
+            "(for example rules left behind by uninstalled apps)."
+        ),
+    )
+    parser.add_argument(
         "--unresolved",
         action="store_true",
         help="Print stale paths or SHA identifiers that could not be mapped.",
@@ -735,6 +802,8 @@ def print_stats(stats: Counter[str], unresolved: list[str], output: Path) -> Non
             "unapproved Determinate suggestions pruned",
             "unapproved_determinate_suggestions_pruned",
         ),
+        ("dead process rules pruned", "dead_process_rules_pruned"),
+        ("dead via rules pruned", "dead_via_rules_pruned"),
     ]
     for label, key in labels:
         print(f"{label}: {stats[key]}")
@@ -745,7 +814,7 @@ def print_stats(stats: Counter[str], unresolved: list[str], output: Path) -> Non
 def main() -> int:
     args = parse_args()
     model = load_model(args.input, args.littlesnitch_cli)
-    repaired, stats, unresolved = repair_model(model)
+    repaired, stats, unresolved = repair_model(model, prune_dead=args.prune_dead)
     output = args.output or default_output()
     write_model(output, repaired)
     print_stats(stats, unresolved, output)
