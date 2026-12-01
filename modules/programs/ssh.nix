@@ -1,4 +1,6 @@
-{ sshIdentityFile ? "~/.ssh/id_rsa", ... }:
+# sshIdentityFile is per-host (flake.nix extraSpecialArgs). No default: a
+# missing arg must fail evaluation, not silently pick another host's key.
+{ sshIdentityFile, ... }:
 {
   programs.ssh = {
     enable = true;

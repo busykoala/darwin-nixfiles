@@ -33,6 +33,7 @@
       "android-platform-tools"
       "brave-browser"
       "forklift"
+      "gimp" # pkgs.gimp has no darwin in meta.platforms
       "google-drive" # Also installs the Docs/Sheets/Slides shortcut apps
       "libreoffice"
       "micro-snitch"

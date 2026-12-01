@@ -7,16 +7,15 @@
     darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    # Additional unstable channel for selected packages such as azure-cli
+    # Unstable is only for codediff.nvim: stable 26.05 still ships 2.45.x
+    # against a current 4.x and review.nvim tracks its API closely.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   };
 
-  outputs = { nixpkgs, nixpkgs-unstable, home-manager, darwin, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, darwin, ... }:
     let
       allowedUnfreePackages = [
         "claude-code"
-        "drawio"
-        "maccy"
         "roomeqwizard"
       ];
 
@@ -35,10 +34,14 @@
       mkDarwinConfig = { userName, sshIdentityFile }: darwin.lib.darwinSystem {
         system = "aarch64-darwin";
         specialArgs = {
-          inherit allowedUnfreePackages pkgsUnstable userName sshIdentityFile;
+          inherit allowListedUnfree userName;
         };
         modules = [
           ./darwin.nix
+          {
+            # Tie each generation back to the commit it was built from.
+            system.configurationRevision = self.rev or self.dirtyRev or null;
+          }
           {
             # Determinate Nix manages the Nix installation and daemon.
             # Keep nix-darwin from writing nix.conf or managing nix services.

@@ -1,19 +1,8 @@
-{ pkgs, pkgsUnstable, ... }:
+{ pkgs, ... }:
 
 let
-  inherit (pkgs) lib stdenv;
-
-  # Keep the config portable across Darwin/Linux.
-  # This prevents packages with incompatible meta.platforms from breaking evaluation.
-  # It does not protect against packages that claim support but fail during build.
-  onlyAvailableOnHost = packages:
-    builtins.filter
-      (pkg: lib.meta.availableOn stdenv.hostPlatform pkg)
-      packages;
-
   littlesnitchNixRules = pkgs.writeShellApplication {
     name = "littlesnitch-nix-rules";
-    runtimeInputs = [ pkgs.python3 ];
     text = ''
       exec ${pkgs.python3}/bin/python3 ${../scripts/littlesnitch-nix-rules.py} "$@"
     '';
@@ -39,10 +28,9 @@ let
   ];
 
   androidTools = with pkgs; [
-    # NOT pkgs.jdk/openjdk: its meta.platforms lists no darwin, so
-    # onlyAvailableOnHost silently drops it and you end up with no Java at all
-    # and no error. temurin-bin-21 is the prebuilt aarch64-darwin JDK and is the
-    # version the Android Gradle Plugin 8.13 / Gradle 8.14 pair targets.
+    # NOT pkgs.jdk/openjdk: its meta.platforms lists no darwin. temurin-bin-21
+    # is the prebuilt aarch64-darwin JDK and is the version the Android Gradle
+    # Plugin 8.13 / Gradle 8.14 pair targets.
     #
     # The Android SDK itself is deliberately NOT here: sdkmanager has to write
     # into the SDK root, and a /nix/store path is read-only. The cmdline-tools
@@ -53,7 +41,7 @@ let
   cloudTools = with pkgs; [
     aws-sam-cli # AWS SAM app tooling
     awscli2 # AWS CLI
-    pkgsUnstable.azure-cli # Azure CLI from unstable
+    azure-cli # Azure CLI
     rclone # Cloud file sync
   ];
 
@@ -78,6 +66,7 @@ let
     littlesnitchNixRules # Repair Little Snitch rules after Nix store path changes
     nodejs # Node.js runtime
     openssl # TLS and crypto toolkit
+    opentofu # Terraform-compatible IaC (tf alias, claude-code rules)
     pnpm # JavaScript package manager
     poetry # Python package manager
     skim # Fuzzy finder
@@ -113,24 +102,24 @@ let
   ];
 
   desktopTools = with pkgs; [
+    # gimp is deliberately absent: its meta.platforms lists no darwin, so it is
+    # the "gimp" cask in modules/homebrew.nix instead.
     drawio # Diagram editor
-    gimp # Image editor
     maccy # Clipboard manager
     nerd-fonts.fira-code # Fira Code Nerd Font
     roomeqwizard # REW Sound
   ];
 
-  packages =
-    onlyAvailableOnHost (
-      coreTools
-      ++ androidTools
-      ++ cloudTools
-      ++ developerTools
-      ++ kubernetesTools
-      ++ securityTools
-      ++ desktopTools
-    );
 in
 {
-  home.packages = packages;
+  # No platform filtering: a package that does not support this platform should
+  # fail evaluation loudly, not vanish from the profile.
+  home.packages =
+    coreTools
+    ++ androidTools
+    ++ cloudTools
+    ++ developerTools
+    ++ kubernetesTools
+    ++ securityTools
+    ++ desktopTools;
 }

@@ -20,7 +20,7 @@ let
       sha256 = "1gnh426wch00mm03nzmmwdhmnarkdg975v1xv31z4jybkrr9nfj6";
     };
     # Reaches nvim transitively through codediff today; state it where it is required.
-    dependencies = [ pkgsUnstable.vimPlugins.nui-nvim ];
+    dependencies = [ pkgs.vimPlugins.nui-nvim ];
     doCheck = false;
   };
 
@@ -38,7 +38,6 @@ let
 in
 {
   home.packages = with pkgs; [
-    opentofu
     terraform-ls
     tflint
     tfsec
@@ -66,7 +65,6 @@ in
     shellcheck
     shfmt
     stylua
-    tree-sitter
     yamllint
   ];
 
@@ -75,9 +73,10 @@ in
     defaultEditor = true;
     viAlias = true;
     vimAlias = true;
-    withRuby = true;
-    withPython3 = true;
-    extraPackages = [ pkgs.tree-sitter ];
+    # All configured plugins are pure Lua; the Ruby/Python remote-plugin hosts
+    # only add a Ruby 3.4 + pynvim stack to the closure.
+    withRuby = false;
+    withPython3 = false;
 
     initLua = lib.mkBefore ''
       vim.opt.packpath:prepend(vim.fn.stdpath("data") .. "/site")

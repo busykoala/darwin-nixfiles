@@ -1,4 +1,4 @@
-{ pkgs, userName, allowedUnfreePackages, ... }:
+{ config, pkgs, userName, allowListedUnfree, ... }:
 
 let
   littlesnitchCli = "/Applications/Little Snitch.app/Contents/Components/littlesnitch";
@@ -9,25 +9,9 @@ in
     ./modules/services
   ];
 
-  ids.gids.nixbld = 350;
-
   nixpkgs = {
     hostPlatform = "aarch64-darwin";
-    overlays = [
-      (_final: prev: {
-        protobuf_33 = prev.protobuf_33.overrideAttrs (old: {
-          # Protobuf 33.6's random map-order test fails on Darwin.
-          # Keep the remaining tests enabled until upstream fixes it.
-          env = (old.env or { }) // pkgs.lib.optionalAttrs
-            (prev.stdenv.hostPlatform.isDarwin && old.version == "33.6")
-            { GTEST_FILTER = "-MapImplTest.RandomOrdering"; };
-        });
-      })
-    ];
-    config = {
-      allowUnfreePredicate = pkg:
-        builtins.elem (pkgs.lib.getName pkg) allowedUnfreePackages;
-    };
+    config.allowUnfreePredicate = allowListedUnfree;
   };
 
   programs.zsh.enable = true;
@@ -76,6 +60,12 @@ in
         echo "Little Snitch rule repair skipped; CLI not installed."
       fi
     '';
+
+    # nix-darwin only runs a fixed list of activation script names; custom
+    # names evaluate fine but are silently dropped. Append to postActivation,
+    # the same way modules/homebrew.nix wires the Widelands launcher.
+    activationScripts.postActivation.text =
+      pkgs.lib.mkAfter config.system.activationScripts.littlesnitchNixRules.text;
   };
 
   security.pam.services.sudo_local = {
