@@ -2,8 +2,13 @@
 
 nix-darwin + home-manager for two hosts: `Matthiass-MacBook-Air` and
 `matthiass-macbook-pro`. Determinate Nix owns the daemon, so `nix.enable = false`.
-Homebrew is limited to GUI apps and the Android SDK root, which `sdkmanager`
-has to write into.
+Homebrew covers what Nix cannot own on macOS: GUI app casks, Mac App Store
+apps via `masApps`, and the Android SDK root that `sdkmanager` has to write
+into. `onActivation.cleanup = "uninstall"` makes those lists the single
+source of truth - anything brew-installed by hand disappears on the next
+rebuild. New host note: adopting already-installed apps needs the App
+Management permission (System Settings -> Privacy & Security) granted to the
+terminal running the rebuild; use Terminal.app, whose path survives updates.
 
 ## Bootstrap
 
@@ -21,13 +26,15 @@ sudo -H nix run .#darwin-rebuild -- switch --flake .#$(hostname -s)
 ## Daily
 
 ```bash
+make help                # list all targets (default)
 make rebuild             # switch this host, then repair Little Snitch rules
-make check               # flake check, fmt, statix, deadnix, dry-run both hosts
-make format              # nix fmt + statix + deadnix
+make check               # flake check, fmt/statix/deadnix checks, dry-run every host
+make format              # rewrite sources: nix fmt + statix fix
 make update              # flake update + brew update, then rebuild
-make clean               # GC store paths older than 7d
+make clean               # Nix GC (7d) + brew cleanup
 make deep-clean          # aggressive; requires REALLY_DEEP_CLEAN=1
 make littlesnitch-rules  # repair the Little Snitch model only
+make littlesnitch-prune  # repair + drop rules for uninstalled software
 make kill-tmux           # kill the 'main' session
 ```
 
@@ -99,13 +106,9 @@ Prefix is `C-a`. kitty always attaches to the single session `main`.
 
 ## Services
 
-LanguageTool runs at `http://localhost:8081`, used by the browser extension and
-Neovim's `ltex` LSP.
-
-## Widelands
-
-Installed as a Homebrew formula. A rebuild generates `/Applications/Widelands.app`
-so it opens from Finder or Raycast; `/opt/homebrew/bin/widelands` runs it directly.
+LanguageTool runs at `http://localhost:8081` (port defined once in
+`modules/lib/constants.nix`), used by the browser extension and Neovim's
+`ltex` LSP.
 
 ## Little Snitch
 
@@ -116,9 +119,21 @@ refreshes SHA256 code requirements, and prunes stale `type: none` ones. It runs
 on activation and again from `make rebuild`.
 
 ```bash
-sudo littlesnitch-nix-rules --unresolved  # preview
-sudo littlesnitch-nix-rules --apply       # apply
+sudo littlesnitch-nix-rules               # compute only; writes the repaired
+                                          # model file, restores nothing
+sudo littlesnitch-nix-rules --unresolved  # also list unmappable references
+sudo littlesnitch-nix-rules --apply       # back up, then restore the model
 ```
 
-`--apply` refuses to restore the model while stale paths or SHA256 identifiers
-are unmapped. Use `--allow-unresolved` only after reviewing those entries.
+Without `--apply` nothing is restored, but the repaired model is still written
+to `~/Library/Application Support/LittleSnitchNixRules/`. `--apply` refuses to
+restore while stale paths or SHA256 identifiers are unmapped; use
+`--allow-unresolved` only after reviewing those entries. `--prune-dead`
+additionally drops rules whose executable no longer exists - rules accumulated
+by uninstalled apps survive forever otherwise.
+
+A curated baseline rule group lives at `assets/littlesnitch/dev-baseline.lsrules`:
+domain-scoped allows for registries and Nix caches, so routine development
+traffic needs no per-binary rules that rot with every store path change.
+Subscribe each machine to the file's raw GitHub URL in Little Snitch >
+Rule Groups.

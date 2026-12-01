@@ -2,7 +2,6 @@
 
 .PHONY: help rebuild update clean deep-clean format check littlesnitch-rules littlesnitch-prune kill-tmux
 
-HOSTS := Matthiass-MacBook-Air matthiass-macbook-pro
 LITTLESNITCH_NIX_RULES ?= /etc/profiles/per-user/$(USER)/bin/littlesnitch-nix-rules
 LITTLESNITCH_CLI ?= /Applications/Little Snitch.app/Contents/Components/littlesnitch
 BREW ?= /opt/homebrew/bin/brew
@@ -15,8 +14,8 @@ help:
 	@echo "  make update        - Update flake inputs and rebuild"
 	@echo "  make clean         - Run Nix garbage collection and Homebrew cleanup"
 	@echo "  make deep-clean    - Run aggressive cleanup of stubborn store paths"
-	@echo "  make format        - Format the Nix files using nixpkgs-fmt"
-	@echo "  make check         - Run flake, formatting, statix, deadnix, and dry-run build checks"
+	@echo "  make format        - Rewrite sources: nix fmt + statix fix"
+	@echo "  make check         - flake check, fmt/statix/deadnix checks, dry-run build every host"
 	@echo "  make littlesnitch-rules - Repair Little Snitch rules for current Nix paths"
 	@echo "  make littlesnitch-prune - Repair rules and drop ones for uninstalled software"
 	@echo "  make kill-tmux     - Kill the tmux session named 'main'"
@@ -29,7 +28,9 @@ rebuild:
 littlesnitch-rules:
 	@if [ -x "$(LITTLESNITCH_NIX_RULES)" ] && [ -x "$(LITTLESNITCH_CLI)" ]; then \
 		echo "Repairing Little Snitch rules for active Nix paths..."; \
-		sudo env PATH="/etc/profiles/per-user/$(USER)/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		sudo env \
+			HOME="$(HOME)" USER="$(USER)" SUDO_USER="$(USER)" \
+			PATH="/etc/profiles/per-user/$(USER)/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 			"$(LITTLESNITCH_NIX_RULES)" --apply --unresolved --littlesnitch-cli "$(LITTLESNITCH_CLI)"; \
 	else \
 		echo "Little Snitch rule repair skipped; script or CLI not installed."; \
@@ -57,8 +58,8 @@ update:
 
 clean:
 	@echo "🧹 Running garbage collection..."
-	nix-collect-garbage --delete-older-than 7d
-	sudo -H nix-collect-garbage --delete-older-than 7d
+	@nix-collect-garbage --delete-older-than 7d
+	@sudo -H nix-collect-garbage --delete-older-than 7d
 	@if [ -x "$(BREW)" ]; then \
 		echo "🍺 Removing superseded Homebrew versions and stale downloads..."; \
 		"$(BREW)" cleanup; \
@@ -74,14 +75,14 @@ deep-clean:
 		echo "   Discarding every cached Homebrew download..."; \
 		"$(BREW)" cleanup --prune=all; \
 	fi
-	@tmp_user_log=$$(mktemp /tmp/nix-gc-user.XXXXXX.log); \
-	tmp_system_log=$$(mktemp /tmp/nix-gc-system.XXXXXX.log); \
+	@tmp_user_log=$$(mktemp -t nix-gc-user); \
+	tmp_system_log=$$(mktemp -t nix-gc-system); \
 	trap 'rm -f "$$tmp_user_log" "$$tmp_system_log"' EXIT; \
 	echo "   User-level GC:"; \
 	nix-collect-garbage --delete-older-than 7d 2>&1 | tee "$$tmp_user_log" | grep -v 'error: chmod' || true; \
 	echo "   System-level GC (sudo):"; \
 	sudo -H nix-collect-garbage --delete-older-than 7d 2>&1 | tee "$$tmp_system_log" | grep -v 'error: chmod' || true; \
-	echo "   Removing SIP-protected leftover store paths..."; \
+	echo "   Removing store paths left immutable (BSD schg/uchg flags)..."; \
 	grep -hq 'error: chmod "/nix/store/' "$$tmp_user_log" "$$tmp_system_log" 2>/dev/null && \
 		grep -h 'error: chmod "/nix/store/' "$$tmp_user_log" "$$tmp_system_log" 2>/dev/null \
 		| sed 's|.*error: chmod "/nix/store/\([^/]*\)/.*|\1|' \
@@ -93,20 +94,22 @@ deep-clean:
 				sudo chflags -R noschg,nouchg "$$path" 2>/dev/null; \
 				sudo rm -rf "$$path"; \
 			fi; \
-		done || true
+		done && \
+		echo "   Verifying store consistency after forced removals..." && \
+		sudo -H nix-store --verify --repair || true
 format:
 	@echo "🧽 Formatting Nix sources..."
-	nix config check
 	nix fmt .
-	nix run nixpkgs#statix -- check .
-	nix run nixpkgs#deadnix -- .
+	statix fix .
 
 check:
 	nix flake check --show-trace --keep-going
-	nix run nixpkgs#nixpkgs-fmt -- --check .
-	nix run nixpkgs#statix -- check .
-	nix run nixpkgs#deadnix -- --fail .
-	@for host in $(HOSTS); do \
+	nixpkgs-fmt --check .
+	statix check .
+	deadnix --fail .
+	@set -e; \
+	for host in $$(nix eval .#darwinConfigurations --apply builtins.attrNames --json | jq -r '.[]'); do \
+		echo "dry-run build: $$host"; \
 		nix build .#darwinConfigurations.$$host.system --dry-run; \
 	done
 

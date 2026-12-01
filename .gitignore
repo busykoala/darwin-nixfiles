@@ -1,1 +1,8 @@
+.DS_Store
+.direnv/
+.idea/
+.ruff_cache/
+__pycache__/
 export.json
+result
+result-*
