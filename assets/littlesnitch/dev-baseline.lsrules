@@ -4,30 +4,6 @@
   "rules": [
     {
       "action": "allow",
-      "process": "/run/current-system/sw/bin/nix",
-      "notes": "nix (system profile): Nix binary caches",
-      "remote-domains": [
-        "nixos.org",
-        "determinate.systems",
-        "flakehub.com"
-      ],
-      "ports": "443",
-      "protocol": "tcp"
-    },
-    {
-      "action": "allow",
-      "process": "/usr/local/bin/determinate-nixd",
-      "notes": "determinate-nixd: Nix binary caches",
-      "remote-domains": [
-        "nixos.org",
-        "determinate.systems",
-        "flakehub.com"
-      ],
-      "ports": "443",
-      "protocol": "tcp"
-    },
-    {
-      "action": "allow",
       "process": "any",
       "remote-domains": [
         "nixos.org",

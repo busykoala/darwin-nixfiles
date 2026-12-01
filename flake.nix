@@ -22,7 +22,7 @@
       allowListedUnfree = pkg:
         builtins.elem (nixpkgs.lib.getName pkg) allowedUnfreePackages;
 
-      # Unstable package set, used only for selected packages (e.g. azure-cli)
+      # See the nixpkgs-unstable input comment: codediff.nvim only.
       pkgsUnstable = import nixpkgs-unstable {
         system = "aarch64-darwin";
         config = {
@@ -84,5 +84,26 @@
 
       formatter.aarch64-darwin =
         nixpkgs.legacyPackages.aarch64-darwin.nixpkgs-fmt;
+
+      # The one definition of the lint suite; `make check` and CI both reach
+      # it through `nix flake check`, so the two cannot drift.
+      checks.aarch64-darwin =
+        let
+          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+        in
+        {
+          lint = pkgs.runCommandLocal "nixfiles-lint"
+            {
+              nativeBuildInputs = with pkgs; [ deadnix jq nixpkgs-fmt statix ];
+            }
+            ''
+              cd ${self}
+              nixpkgs-fmt --check .
+              statix check .
+              deadnix --fail .
+              jq -e . assets/littlesnitch/dev-baseline.lsrules > /dev/null
+              touch $out
+            '';
+        };
     };
 }

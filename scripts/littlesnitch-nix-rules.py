@@ -519,6 +519,8 @@ def process_target_exists(model: dict[str, Any], value: Any) -> bool | None:
     """
     if not isinstance(value, str):
         return None
+    if value.startswith(EPHEMERAL_PREFIXES):
+        return None
     if value.startswith("/"):
         path = value.rstrip("/")
         return os.path.exists(path) or bool(globmod.glob(path))
@@ -529,7 +531,10 @@ def process_target_exists(model: dict[str, Any], value: Any) -> bool | None:
         if ident.startswith(("APPLE/", "SHA256/")):
             return None
         seen = model.get("lastSeenExecutableByCodeIdentifier")
-        last = seen.get(ident) if isinstance(seen, dict) else None
+        # The map is keyed both with and without the identifier. prefix.
+        last = (
+            seen.get(ident) or seen.get(value) if isinstance(seen, dict) else None
+        )
         # Only trust stable absolute paths; path globs recorded here tend to
         # point at ephemeral locations such as /private/tmp.
         if isinstance(last, str) and last.startswith("/"):
@@ -551,13 +556,7 @@ def dead_rule_reason(model: dict[str, Any], rule: dict[str, Any]) -> str | None:
         return None
     if process_target_exists(model, rule.get("process")) is False:
         return "dead_process_rules_pruned"
-    via = rule.get("via")
-    if (
-        isinstance(via, str)
-        and via.startswith("/")
-        and not via.startswith(EPHEMERAL_PREFIXES)
-        and not os.path.exists(via)
-    ):
+    if process_target_exists(model, rule.get("via")) is False:
         return "dead_via_rules_pruned"
     return None
 
@@ -824,6 +823,9 @@ def main() -> int:
             print(item)
 
     if not args.apply:
+        return 0
+    if repaired == model:
+        print("model already consistent; nothing to restore")
         return 0
     if unresolved and not args.allow_unresolved:
         print(

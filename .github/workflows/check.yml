@@ -7,27 +7,11 @@ on:
 
 jobs:
   check:
-    # aarch64 runner, matching the aarch64-darwin hosts.
+    # aarch64-darwin runner: the flake's checks and darwinConfigurations are
+    # aarch64-darwin outputs, which `nix flake check` skips on other systems.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@v16
       - uses: DeterminateSystems/magic-nix-cache-action@v9
-      - name: Flake check
-        run: nix flake check --show-trace --keep-going
-      - name: Formatting
-        run: |
-          fmt=$(nix build .#formatter.aarch64-darwin --no-link --print-out-paths)
-          "$fmt/bin/nixpkgs-fmt" --check .
-      - name: Lints
-        run: |
-          nix run nixpkgs#statix -- check .
-          nix run nixpkgs#deadnix -- --fail .
-      - name: Dry-run build every host
-        run: |
-          set -e
-          hosts=$(nix eval .#darwinConfigurations --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)' --raw)
-          for host in $hosts; do
-            echo "dry-run build: $host"
-            nix build ".#darwinConfigurations.$host.system" --dry-run
-          done
+      - run: make check

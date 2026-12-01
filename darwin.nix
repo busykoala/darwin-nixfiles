@@ -43,7 +43,11 @@ in
       remapCapsLockToControl = true;
     };
 
-    activationScripts.littlesnitchNixRules.text = ''
+    # postActivation because nix-darwin's activation runner only executes a
+    # fixed list of script names; a custom-named activationScripts entry
+    # evaluates fine and is then silently dropped. mkAfter keeps it behind
+    # home-manager's user profile activation, which the PATH below needs.
+    activationScripts.postActivation.text = pkgs.lib.mkAfter ''
       littlesnitch_cli=${pkgs.lib.escapeShellArg littlesnitchCli}
       if [ -x "$littlesnitch_cli" ]; then
         echo "repairing Little Snitch rules for active Nix paths..."
@@ -60,12 +64,6 @@ in
         echo "Little Snitch rule repair skipped; CLI not installed."
       fi
     '';
-
-    # nix-darwin only runs a fixed list of activation script names; custom
-    # names evaluate fine but are silently dropped. Append to postActivation,
-    # the same way modules/homebrew.nix wires the Widelands launcher.
-    activationScripts.postActivation.text =
-      pkgs.lib.mkAfter config.system.activationScripts.littlesnitchNixRules.text;
   };
 
   security.pam.services.sudo_local = {
@@ -77,7 +75,8 @@ in
     # Managing an existing user needs it in knownUsers (matched by uid); the
     # shell then points at /run/current-system/sw/bin/zsh, so login shells run
     # the Nix zsh instead of the older /bin/zsh and stop producing a second
-    # compdump family.
+    # compdump family. uid 501 is the first local account on a Mac, which both
+    # hosts are; a host with a migrated account would need this per-host.
     knownUsers = [ userName ];
     users.${userName} = {
       name = userName;

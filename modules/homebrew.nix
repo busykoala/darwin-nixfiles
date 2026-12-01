@@ -21,8 +21,6 @@ _:
       WireGuard = 1451685025;
     };
 
-    brews = [ ];
-
     casks = [
       # Provides sdkmanager/avdmanager and the writable SDK root at
       # $HOMEBREW_PREFIX/share/android-commandlinetools. Nix cannot own this:

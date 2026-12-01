@@ -5,6 +5,12 @@
 LITTLESNITCH_NIX_RULES ?= /etc/profiles/per-user/$(USER)/bin/littlesnitch-nix-rules
 LITTLESNITCH_CLI ?= /Applications/Little Snitch.app/Contents/Components/littlesnitch
 BREW ?= /opt/homebrew/bin/brew
+# Shared sudo invocation for the Little Snitch repair script; the env matches
+# the contract darwin.nix uses for the same script on activation.
+LS_REPAIR = sudo env \
+	HOME="$(HOME)" USER="$(USER)" SUDO_USER="$(USER)" \
+	PATH="/etc/profiles/per-user/$(USER)/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	"$(LITTLESNITCH_NIX_RULES)" --apply --littlesnitch-cli "$(LITTLESNITCH_CLI)"
 
 # Default target
 help:
@@ -15,7 +21,7 @@ help:
 	@echo "  make clean         - Run Nix garbage collection and Homebrew cleanup"
 	@echo "  make deep-clean    - Run aggressive cleanup of stubborn store paths"
 	@echo "  make format        - Rewrite sources: nix fmt + statix fix"
-	@echo "  make check         - flake check, fmt/statix/deadnix checks, dry-run build every host"
+	@echo "  make check         - nix flake check (incl. lint suite), dry-run build every host"
 	@echo "  make littlesnitch-rules - Repair Little Snitch rules for current Nix paths"
 	@echo "  make littlesnitch-prune - Repair rules and drop ones for uninstalled software"
 	@echo "  make kill-tmux     - Kill the tmux session named 'main'"
@@ -28,10 +34,7 @@ rebuild:
 littlesnitch-rules:
 	@if [ -x "$(LITTLESNITCH_NIX_RULES)" ] && [ -x "$(LITTLESNITCH_CLI)" ]; then \
 		echo "Repairing Little Snitch rules for active Nix paths..."; \
-		sudo env \
-			HOME="$(HOME)" USER="$(USER)" SUDO_USER="$(USER)" \
-			PATH="/etc/profiles/per-user/$(USER)/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-			"$(LITTLESNITCH_NIX_RULES)" --apply --unresolved --littlesnitch-cli "$(LITTLESNITCH_CLI)"; \
+		$(LS_REPAIR) --unresolved; \
 	else \
 		echo "Little Snitch rule repair skipped; script or CLI not installed."; \
 	fi
@@ -39,10 +42,7 @@ littlesnitch-rules:
 littlesnitch-prune:
 	@if [ -x "$(LITTLESNITCH_NIX_RULES)" ] && [ -x "$(LITTLESNITCH_CLI)" ]; then \
 		echo "Pruning Little Snitch rules for software that no longer exists..."; \
-		sudo env \
-			HOME="$(HOME)" USER="$(USER)" SUDO_USER="$(USER)" \
-			PATH="/etc/profiles/per-user/$(USER)/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-			"$(LITTLESNITCH_NIX_RULES)" --apply --prune-dead --littlesnitch-cli "$(LITTLESNITCH_CLI)"; \
+		$(LS_REPAIR) --prune-dead; \
 	else \
 		echo "Little Snitch rule prune skipped; script or CLI not installed."; \
 	fi
@@ -104,11 +104,8 @@ format:
 
 check:
 	nix flake check --show-trace --keep-going
-	nixpkgs-fmt --check .
-	statix check .
-	deadnix --fail .
 	@set -e; \
-	for host in $$(nix eval .#darwinConfigurations --apply builtins.attrNames --json | jq -r '.[]'); do \
+	for host in $$(nix eval .#darwinConfigurations --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)' --raw); do \
 		echo "dry-run build: $$host"; \
 		nix build .#darwinConfigurations.$$host.system --dry-run; \
 	done
