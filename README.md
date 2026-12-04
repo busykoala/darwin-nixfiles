@@ -85,7 +85,7 @@ next unreviewed, `?` help.
 | --- | --- |
 | `,ff` / `,/` / `,b` | Files / grep / buffers |
 | `<C-n>` | Oil (edit directories as buffers) |
-| `gd` / `gr` | Definition / references |
+| `gd` / `grr` | Definition / references (native `gra`/`grn`/`gri` too) |
 | `,ca` / `,cr` / `,cf` | Code action / rename / format |
 | `,xx` | Diagnostics (Trouble) |
 | `,tt` | Toggle terminal |
@@ -94,21 +94,22 @@ next unreviewed, `?` help.
 ### tmux and shell
 
 Prefix is `C-a`. kitty always attaches to the single session `main`.
+Clipboard history: `⌘⇧V` (Tinycast; `Enter` pastes).
 
 | Key / alias | Action |
 | --- | --- |
 | `C-a \|` / `C-a -` | Split horizontal / vertical |
 | `yy` | yazi, changing the shell's directory on exit |
-| `la` / `ls` | `eza -hal --icons` / `eza` |
+| `la` | `eza -hal --icons` |
+| `z <dir>` | zoxide jump |
 | `k` / `tf` | `kubectl` / `tofu` |
 | `gs` / `gd` / `gcm` | git status / diff / commit -m |
 | `fuzzy` | ripgrep piped through `sk` |
 
 ## Services
 
-LanguageTool runs at `http://localhost:8081` (port defined once in
-`modules/lib/constants.nix`), used by the browser extension and Neovim's
-`ltex` LSP.
+LanguageTool runs at `http://127.0.0.1:8081` (port defined once in
+`modules/lib/constants.nix`), used by the browser extension.
 
 ## Little Snitch
 

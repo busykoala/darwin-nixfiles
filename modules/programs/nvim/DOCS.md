@@ -40,13 +40,16 @@ editing the listing and writing the buffer.
 | --- | --- |
 | `gd` | Go to definition |
 | `gy` | Go to type definition |
-| `gi` | Go to implementation |
-| `gr` | References |
+| `gri` | Go to implementation (native) |
+| `grr` | References (native) |
+| `gra` / `grn` | Code action / rename (native; `,ca`/`,cr` are shorthands) |
+| `gO` | Document symbols (native) |
+| `[d` / `]d` | Previous / next diagnostic (native) |
 | `,ca` | Code action |
 | `,cf` | Format buffer or selection |
 | `,cl` | Run linters |
 | `,cr` | Rename symbol |
-| `<C-/>` | Toggle comment (native `gc` / `gcc`) |
+| `<C-/>` (or `<C-_>`) | Toggle comment (native `gc` / `gcc`) |
 
 Completion is provided by `blink.cmp`. Formatting uses `conform.nvim`, linting
 uses `nvim-lint`, and language intelligence uses native Neovim LSP.
@@ -115,16 +118,20 @@ reviewed and jump to the next unreviewed file, `<Tab>` / `<S-Tab>` cycle
 unreviewed files, `]n` / `[n` cycle comments, `c` list them, `C` export, `?`
 help.
 
-`,rx`, `C` and closing with `q` all do the same thing: write the markdown
-straight into the running Claude terminal, falling back to the clipboard with a
-warning when no terminal is open. Comments persist
-per repository in `~/.local/share/nvim/review/`, and a reviewed mark is
-invalidated when either side of its hunk changes.
+`,rx` and `C` send the markdown straight into the running Claude terminal,
+falling back to the clipboard with a warning when no terminal is open. Closing
+with `q` sends too, but then **archives and clears every comment** — use `C`
+when the review should stay open for another round. Comments persist per
+repository in `~/.local/share/nvim/review/`, and a reviewed mark is invalidated
+when either side of its hunk changes.
+
+Inside a review buffer the `,c*` localleader maps (add/edit comment) shadow the
+global `,cf` (format) and `,cr` (rename) until the review closes.
 
 ## Markdown And Notes
 
 Markdown buffers are rendered inline with `render-markdown.nvim`.
-Use `,st` to search todo comments and `,uc` to toggle Markdown conceal.
+Use `,uc` to toggle Markdown conceal.
 
 ## Terminal And Images
 
