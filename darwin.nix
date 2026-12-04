@@ -38,6 +38,14 @@ in
       };
     };
 
+    # NSFileViewer is not a typed nix-darwin option, so it goes here. Cocoa
+    # reads it when an app asks to reveal a path, which sends those apps to
+    # ForkLift instead of Finder. macOS still owns the Desktop and the Dock's
+    # Finder slot; neither is settable.
+    defaults.CustomUserPreferences = {
+      NSGlobalDomain.NSFileViewer = "com.binarynights.ForkLift";
+    };
+
     keyboard = {
       enableKeyMapping = true;
       remapCapsLockToControl = true;
