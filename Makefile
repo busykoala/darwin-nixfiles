@@ -1,5 +1,6 @@
 # Makefile for Nix management with flakes
 
+.DEFAULT_GOAL := help
 .PHONY: help rebuild update check clean littlesnitch-rules
 
 LITTLESNITCH_NIX_RULES ?= /etc/profiles/per-user/$(USER)/bin/littlesnitch-nix-rules

@@ -4,8 +4,10 @@
 #
 # ~/.claude/settings.json stays a normal, writable file: Claude Code itself
 # writes to it (/config, /plugin install, permission approvals). On every
-# switch the `managedSettings` below are merged into it: managed keys win,
-# permission lists are unioned, every other key is left alone.
+# switch the `managedSettings` below are merged into it: managed keys win and
+# their arrays (permissions, hooks, plugins) are replaced wholesale, so the
+# repo can also retract entries; keys absent from managedSettings are left
+# alone.
 let
   hook = name: runtimeInputs:
     pkgs.writeShellApplication {
@@ -46,7 +48,7 @@ let
     # MCP servers fail with UNABLE_TO_GET_ISSUER_CERT_LOCALLY. Set here as well
     # as in home.sessionVariables, so it holds when launched without a shell.
     env = {
-      NODE_EXTRA_CA_CERTS = "/etc/nix/macos-keychain.crt";
+      NODE_EXTRA_CA_CERTS = (import ../lib/constants.nix).keychainCert;
     };
 
     editorMode = "vim";
@@ -145,12 +147,12 @@ let
 
   managedJson = (pkgs.formats.json { }).generate "claude-managed-settings.json" managedSettings;
 
+  # Managed keys are authoritative: a recursive merge where arrays (permissions,
+  # hooks, enabledPlugins) are replaced, so removing an entry here removes it on
+  # the machine. Keys absent from managedSettings are left alone. Permissions
+  # added locally via /config will be reverted on switch; add them here instead.
   mergeFilter = pkgs.writeText "claude-settings-merge.jq" ''
-    . as $cur
-    | $managed[0] as $m
-    | ($cur * $m)
-    | reduce ("allow", "ask", "deny") as $k (.;
-        .permissions[$k] = ((($cur.permissions[$k] // []) + ($m.permissions[$k] // [])) | unique))
+    . * $managed[0]
   '';
 in
 {
@@ -197,15 +199,12 @@ in
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     settings="${config.home.homeDirectory}/.claude/settings.json"
     run mkdir -p "$(dirname "$settings")"
-    if [ -L "$settings" ]; then run rm "$settings"; fi
     current='{}'
     if [ -s "$settings" ]; then current="$(cat "$settings")"; fi
-    merged="$(printf '%s' "$current" \
-      | ${pkgs.jq}/bin/jq --slurpfile managed ${managedJson} -f ${mergeFilter})"
-    if [ -z "''${DRY_RUN:-}" ]; then
-      printf '%s\n' "$merged" > "$settings.tmp" && mv "$settings.tmp" "$settings"
-    else
-      echo "Would merge managed Claude settings into $settings"
-    fi
+    merged_tmp="$(mktemp)"
+    printf '%s' "$current" \
+      | ${pkgs.jq}/bin/jq --slurpfile managed ${managedJson} -f ${mergeFilter} \
+      > "$merged_tmp"
+    run mv "$merged_tmp" "$settings"
   '';
 }

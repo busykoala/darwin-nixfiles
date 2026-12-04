@@ -9,21 +9,13 @@
 
     tf = "tofu";
     k = "kubectl";
+
+    # Distinct names only: shadowing ls/diff/du with replacements kept breaking
+    # scripts and agents that expect the real tools (commit 19b5dce).
     la = "eza -hal --icons";
     fuzzy = "sk -i -c 'rg {} --color=always' --ansi";
-    y = "yazi";
 
     ".." = "cd ..";
     "..." = "cd ../..";
-
-    # Binary replacements
-    # cat = "bat";
-    ls = "eza";
-    diff = "delta";
-    # find = "fd";
-    du = "dust";
-    # grep = "rg";
-    fzf = "sk --preview 'bat --color=always {}'";
-    # curl = "xh";
   };
 }

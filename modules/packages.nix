@@ -18,10 +18,8 @@ let
     rsync # File sync (newer than the rsync macOS ships)
     tree # Directory tree viewer
     unzip # Zip extraction
-    watch # Repeated command runner
     wget # HTTP downloader
     whois # Whois lookup
-    xh # Friendly HTTP client
     yq # YAML processor
     zip # Zip archiver
   ];
@@ -45,9 +43,8 @@ let
   ];
 
   developerTools = with pkgs; [
-    deadnix # Dead Nix code finder
+    ast-grep # Structural code search; useful for agents too
     dive # Container image explorer
-    dua # Disk usage analyzer
     dust # Disk usage viewer
     ffmpeg # Media conversion
     file # File type detection
@@ -58,39 +55,30 @@ let
     htop # Process viewer
     imagemagick # Image processing
     jwt-cli # JWT decoder
-    libsndfile # Audio file library
     littlesnitchNixRules # Repair Little Snitch rules after Nix store path changes
     nodejs # Node.js runtime
     openssl # TLS and crypto toolkit
     opentofu # Terraform-compatible IaC (tf alias, claude-code rules)
     pnpm # JavaScript package manager
-    poetry # Python package manager
     skim # Fuzzy finder
     statix # Nix linter
     tcpdump # Packet capture
-    tesseract # OCR engine
     uv # Python package manager
-    yarn # JavaScript package manager
   ];
 
   kubernetesTools = with pkgs; [
-    k0sctl # k0s cluster manager
     k9s # Kubernetes TUI
-    kube-bench # Kubernetes CIS checks
     kube-score # Kubernetes manifest checks
     kubectl # Kubernetes CLI
     kubernetes-helm # Helm package manager
-    kubescape # Kubernetes security scanner
     stern # Kubernetes log tailer
   ];
 
   securityTools = with pkgs; [
-    binwalk # Firmware analysis
     dnsx # DNS toolkit
     httpx # HTTP probing
     mtr # Network route diagnostics
     naabu # Port scanner
-    netdiscover # Network discovery
     nmap # Network scanner
     subfinder # Subdomain discovery
     trivy # Vulnerability and misconfig scanner
@@ -101,7 +89,6 @@ let
     # gimp is deliberately absent: its meta.platforms lists no darwin, so it is
     # the "gimp" cask in modules/homebrew.nix instead.
     drawio # Diagram editor
-    maccy # Clipboard manager
     nerd-fonts.fira-code # Fira Code Nerd Font
     roomeqwizard # REW Sound
   ];

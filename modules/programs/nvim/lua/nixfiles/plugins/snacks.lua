@@ -5,49 +5,18 @@ if ok_trouble then
   picker.actions = trouble_snacks.actions
 end
 
-local indent_excluded_filetypes = {
-  help = true,
-  oil = true,
-  snacks_picker = true,
-  snacks_terminal = true,
-  terminal = true,
-  trouble = true,
-}
-
 require("snacks").setup({
   bigfile = {},
   image = {},
   indent = {
-    enabled = true,
     animate = {
       enabled = false,
     },
-    chunk = {
-      enabled = false,
-    },
-    filter = function(buf)
-      return vim.g.snacks_indent ~= false
-        and vim.b[buf].snacks_indent ~= false
-        and vim.bo[buf].buftype == ""
-        and not indent_excluded_filetypes[vim.bo[buf].filetype]
-    end,
-    indent = {
-      enabled = true,
-      char = "│",
-    },
-    scope = {
-      enabled = true,
-      char = "│",
-      underline = false,
-    },
   },
   input = {},
-  notifier = {
-    timeout = 3000,
-  },
+  notifier = {},
   picker = picker,
   quickfile = {},
-  scope = {},
   words = {},
 })
 
@@ -82,9 +51,6 @@ end, { desc = "Keymaps" })
 map("n", "<leader>sm", function()
   Snacks.picker.marks()
 end, { desc = "Marks" })
-map("n", "<leader>st", function()
-  Snacks.picker.todo_comments()
-end, { desc = "Todo comments" })
 
 map("n", "<leader>tt", function()
   Snacks.terminal(nil, { position = "right", width = 0.34 })

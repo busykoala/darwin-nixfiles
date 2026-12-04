@@ -1,0 +1,4 @@
+# scripts/littlesnitch-nix-rules.py is the only Python here; this file also
+# lets the claude format-file hook find a project root for it.
+target-version = "py312"
+line-length = 100

@@ -14,12 +14,11 @@ in
 
     settings = {
       scrollback_lines = 100000;
-      update_check_interval = 0;
-      disable_ligatures = "never";
       window_padding_width = 8;
-      background_opacity = "1.0";
-      dynamic_background_opacity = false;
       macos_option_as_alt = "both";
+      confirm_os_window_close = 0;
+      # Every kitty window attaches to the one tmux session.
+      shell = "${config.programs.tmux.package}/bin/tmux new-session -A -D -s main";
       tab_bar_style = "powerline";
       tab_powerline_style = "slanted";
       active_tab_background = colors.blue;
@@ -56,13 +55,10 @@ in
       color15 = colors.fg;
     };
 
-    # Advanced config goes here
+    # modify_font is a repeated key, which the settings attrset cannot express.
     extraConfig = ''
       modify_font cell_height 83%
       modify_font baseline 2
-      startup_session full
-      confirm_os_window_close 0
-      shell ${config.programs.tmux.package}/bin/tmux new-session -A -D -s main
     '';
   };
 }

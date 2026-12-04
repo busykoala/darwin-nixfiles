@@ -1,6 +1,5 @@
-{ config, pkgs, pkgsUnstable, lib, ... }:
+{ config, pkgs, lib, ... }:
 let
-  constants = import ../lib/constants.nix;
   nixfilesNvim = pkgs.vimUtils.buildVimPlugin {
     pname = "nixfiles-nvim";
     version = "2026-05-28";
@@ -9,8 +8,7 @@ let
   };
 
   # Not in nixpkgs, unlike codediff.nvim which it builds on. review.nvim tracks
-  # codediff's API closely, so bump the two together and run :checkhealth review
-  # after moving the unstable input.
+  # codediff's API closely, so run :checkhealth review after a nixpkgs bump.
   reviewNvim = pkgs.vimUtils.buildVimPlugin rec {
     pname = "review.nvim";
     version = "1.12.0";
@@ -41,20 +39,16 @@ in
   home.packages = with pkgs; [
     terraform-ls
     tflint
-    tfsec
 
-    ansible-language-server
     ansible-lint
     basedpyright
     dockerfile-language-server
     gopls
     jinja-lsp
-    ltex-ls
     lua-language-server
     marksman
     nil
     ruff
-    rust-analyzer
     taplo
     typescript-language-server
     yaml-language-server
@@ -80,7 +74,6 @@ in
     withPython3 = false;
 
     initLua = lib.mkBefore ''
-      vim.opt.packpath:prepend(vim.fn.stdpath("data") .. "/site")
       vim.cmd("packloadall")
     '';
 
@@ -92,8 +85,6 @@ in
       }
 
       pkgs.vimPlugins.nvim-web-devicons
-      pkgs.vimPlugins.mini-icons
-      pkgs.vimPlugins.plenary-nvim
 
       {
         plugin = pkgs.vimPlugins.snacks-nvim;
@@ -104,7 +95,12 @@ in
       {
         plugin = pkgs.vimPlugins.tokyonight-nvim;
         type = "lua";
-        config = luaRequire "nixfiles.plugins.theme";
+        config = ''
+          -- The palette crosses the nix->lua boundary here; modules/lib/colors.nix
+          -- stays the single source.
+          vim.g.nixfiles_colors = vim.json.decode([[${builtins.toJSON (import ../lib/colors.nix)}]])
+          require('nixfiles.plugins.theme')
+        '';
       }
 
       {
@@ -144,21 +140,13 @@ in
       }
 
       {
-        plugin = pkgs.vimPlugins.rainbow-delimiters-nvim;
-        type = "lua";
-        config = luaRequire "nixfiles.plugins.rainbow";
-      }
-
-      {
         plugin = pkgs.vimPlugins.gitsigns-nvim;
         type = "lua";
         config = luaRequire "nixfiles.plugins.gitsigns";
       }
 
       {
-        # From unstable: stable 26.05 is still on 2.45.x, which predates the
-        # explorer line stats and the API review.nvim expects.
-        plugin = pkgsUnstable.vimPlugins.codediff-nvim;
+        plugin = pkgs.vimPlugins.codediff-nvim;
         type = "lua";
         config = luaRequire "nixfiles.plugins.codediff";
       }
@@ -194,12 +182,6 @@ in
       }
 
       {
-        plugin = pkgs.vimPlugins.todo-comments-nvim;
-        type = "lua";
-        config = luaRequire "nixfiles.plugins.todo-comments";
-      }
-
-      {
         plugin = pkgs.vimPlugins.render-markdown-nvim;
         type = "lua";
         config = luaRequire "nixfiles.plugins.render-markdown";
@@ -216,11 +198,7 @@ in
       {
         plugin = pkgs.vimPlugins.nvim-lspconfig;
         type = "lua";
-        config = ''
-          vim.g.nixfiles_ltex_cmd = '${pkgs.ltex-ls}/bin/ltex-ls'
-          vim.g.nixfiles_languagetool_url = 'http://localhost:${toString constants.languagetoolPort}/'
-          require('nixfiles.plugins.lsp')
-        '';
+        config = luaRequire "nixfiles.plugins.lsp";
       }
 
       {

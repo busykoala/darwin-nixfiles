@@ -10,7 +10,6 @@ in
       features = "tokyo-night";
       navigate = true;
       line-numbers = true;
-      side-by-side = true;
       "tokyo-night" = {
         dark = true;
         file-style = "bold ${colors.blue}";
@@ -37,9 +36,6 @@ in
       "*.swp"
       "*.swo"
       "nohup.out"
-      "tags"
-      "tags.lock"
-      "tags.temp"
       ".direnv"
       # Personal Claude Code memory files: never commit them.
       "CLAUDE.md"

@@ -5,8 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    timeout-minutes: 30
     # aarch64-darwin runner: the flake's checks and darwinConfigurations are
     # aarch64-darwin outputs, which `nix flake check` skips on other systems.
     runs-on: macos-latest

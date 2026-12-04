@@ -50,7 +50,7 @@
       };
 
       seniornett-node-00 = {
-        HostName = "37.156.46.226";
+        HostName = (import ../lib/constants.nix).seniornettHost;
         User = "ubuntu";
         IdentitiesOnly = true;
       };

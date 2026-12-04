@@ -1,5 +1,6 @@
 { pkgs, ... }:
 let
+  constants = import ./modules/lib/constants.nix;
   # sdkmanager treats the parent of cmdline-tools/latest as the SDK root, which
   # is where the android-commandlinetools cask unpacks.
   androidSdkRoot = "/opt/homebrew/share/android-commandlinetools";
@@ -23,9 +24,9 @@ in
     # Determinate Nix already maintains this keychain export for the daemon's
     # ssl-cert-file. Node reads none of the first two, hence the third.
     sessionVariables = {
-      NIX_SSL_CERT_FILE = "/etc/nix/macos-keychain.crt";
-      SSL_CERT_FILE = "/etc/nix/macos-keychain.crt";
-      NODE_EXTRA_CA_CERTS = "/etc/nix/macos-keychain.crt";
+      NIX_SSL_CERT_FILE = constants.keychainCert;
+      SSL_CERT_FILE = constants.keychainCert;
+      NODE_EXTRA_CA_CERTS = constants.keychainCert;
 
       # Android toolchain: JDK from Nix, SDK from the Homebrew cmdline-tools
       # cask. Gradle reads JAVA_HOME; the Android tools read ANDROID_HOME.

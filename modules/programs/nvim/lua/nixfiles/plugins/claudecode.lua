@@ -11,22 +11,13 @@
 -- review via <leader>rr, hunks via gitsigns, staging via Neogit.
 
 require("claudecode").setup({
-  auto_start = true,
   log_level = "warn",
-  track_selection = true,
-  focus_after_send = false,
   terminal_cmd = vim.g.nixfiles_claude_cmd or "claude",
   diff_opts = {
-    layout = "vertical",
-    open_in_new_tab = false,
-    keep_terminal_focus = false,
     on_new_file_reject = "close_window",
   },
   terminal = {
-    provider = "snacks",
-    split_side = "right",
     split_width_percentage = 0.38,
-    auto_close = true,
     git_repo_cwd = true,
     snacks_win_opts = {
       border = "none",
@@ -36,8 +27,8 @@ require("claudecode").setup({
         winhighlight = table.concat({
           "Normal:Normal",
           "NormalNC:Normal",
-          "WinBar:NixfilesWinbarPath",
-          "WinBarNC:NixfilesWinbarPath",
+          "WinBar:WinBar",
+          "WinBarNC:WinBar",
           "SignColumn:Normal",
         }, ","),
       },

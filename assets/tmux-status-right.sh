@@ -10,7 +10,6 @@ blue="@blue@"
 cyan="@cyan@"
 green="@green@"
 yellow="@yellow@"
-red="@red@"
 fg="@fg@"
 
 segment() {
@@ -101,16 +100,13 @@ identity_segment() {
 
   local location_icon="󰖟"
   local role_icon=""
-  local color="$fg"
 
   if [[ "$host" != "$local_host" ]]; then
     location_icon="󰌘"
-    color="$cyan"
   fi
 
   if [[ "$user" == "root" ]]; then
     role_icon="󰌾"
-    color="$red"
   fi
 
   printf '%s %s %s' "$location_icon" "$role_icon" "$userhost"

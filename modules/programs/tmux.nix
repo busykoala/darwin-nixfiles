@@ -2,7 +2,7 @@
 let
   colors = import ../lib/colors.nix;
   statusRight = pkgs.replaceVars ../../assets/tmux-status-right.sh {
-    inherit (colors) bg bgDark bgHighlight border blue cyan green yellow red fg;
+    inherit (colors) bg bgDark bgHighlight border blue cyan green yellow fg;
   };
 in
 {
@@ -10,6 +10,11 @@ in
     enable = true;
     escapeTime = 10;
     terminal = "tmux-256color";
+    shortcut = "a"; # prefix C-a
+    baseIndex = 1; # also sets pane-base-index
+    keyMode = "vi";
+    mouse = true;
+    historyLimit = 100000; # matches kitty's scrollback
 
     extraConfig = ''
       # Let Claude Code / kitty desktop notifications (OSC 99) through tmux.
@@ -31,9 +36,6 @@ in
       set-option -g window-status-current-format "#[fg=${colors.bg},bg=${colors.blue},bold] #I:#W #[fg=${colors.blue},bg=${colors.bg},nobold]"
 
       ##### Status Bar Layout #####
-      set-option -g status "on"
-      set-option -g status-position "bottom"
-      set-option -g status-justify "left"
       set-option -g status-left-length 160
       set-option -g status-right-length 220
       set -g status-interval 5
@@ -45,23 +47,14 @@ in
       set-option -g status-right "#(${pkgs.bash}/bin/bash ${statusRight} #{pane_pid})"
 
       ##### Key Bindings #####
-      unbind C-b
-      set-option -g prefix C-a
-      bind-key C-a send-prefix
       bind | split-window -h
       bind - split-window -v
       unbind '"'
       unbind %
 
       ##### Behavior #####
-      set -g mouse on
       set-option -g allow-rename off
-      setw -g mode-keys vi
-      set -g base-index 1
-      set -g pane-base-index 1
-      setw -g history-limit 4000000
       set-option -g renumber-windows on
-      set-window-option -g pane-base-index 1
     '';
   };
 }

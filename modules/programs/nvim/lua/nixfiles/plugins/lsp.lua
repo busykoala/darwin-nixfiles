@@ -7,41 +7,10 @@ end
 
 local schemastore = require("schemastore")
 local servers = {
-  ansiblels = {},
-  basedpyright = {
-    settings = {
-      basedpyright = {
-        analysis = {
-          autoSearchPaths = true,
-          diagnosticMode = "openFilesOnly",
-          useLibraryCodeForTypes = true,
-        },
-      },
-    },
-  },
+  basedpyright = {},
   dockerls = {},
   gopls = {},
   jinja_lsp = {},
-  ltex = {
-    cmd = { vim.g.nixfiles_ltex_cmd or "ltex-ls" },
-    filetypes = {
-      "gitcommit",
-      "html",
-      "markdown",
-      "rst",
-      "text",
-    },
-    settings = {
-      ltex = {
-        checkFrequency = "edit",
-        completionEnabled = true,
-        diagnosticSeverity = "warning",
-        language = "en-US",
-        -- Port is owned by modules/lib/constants.nix via languagetool.nix.
-        languageToolHttpServerUri = vim.g.nixfiles_languagetool_url,
-      },
-    },
-  },
   lua_ls = {
     settings = {
       Lua = {
@@ -53,9 +22,11 @@ local servers = {
   marksman = {},
   nil_ls = {},
   ruff = {},
-  rust_analyzer = {},
   taplo = {},
-  terraformls = {},
+  terraformls = {
+    -- Everything else in this stack is OpenTofu; the LS defaults to `terraform`.
+    init_options = { terraformExecPath = vim.fn.exepath("tofu") },
+  },
   ts_ls = {},
   yamlls = {
     settings = {
@@ -77,9 +48,9 @@ for server, config in pairs(servers) do
   vim.lsp.enable(server)
 end
 
+-- Neovim 0.11+ ships grr/gri/gra/grn/grt/gO/K natively; only the two
+-- shorthands below add anything. A bare `gr` map would shadow that whole family.
 vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "Go to definition" })
 vim.keymap.set("n", "gy", vim.lsp.buf.type_definition, { desc = "Go to type definition" })
-vim.keymap.set("n", "gi", vim.lsp.buf.implementation, { desc = "Go to implementation" })
-vim.keymap.set("n", "gr", vim.lsp.buf.references, { desc = "References" })
 vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Code action" })
 vim.keymap.set("n", "<leader>cr", vim.lsp.buf.rename, { desc = "Rename" })

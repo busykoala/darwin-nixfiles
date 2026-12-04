@@ -14,7 +14,7 @@ import shutil
 import subprocess
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -836,7 +836,7 @@ def main() -> int:
     backup = (
         output.parent
         / "backups"
-        / f"model-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json"
+        / f"model-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
     )
     write_model(backup, model)
     print(f"original model backup: {backup}")

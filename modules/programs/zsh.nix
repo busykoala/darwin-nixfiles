@@ -1,4 +1,4 @@
-{ lib, ... }:
+_:
 let
   colors = import ../lib/colors.nix;
 in
@@ -81,45 +81,49 @@ in
       };
     };
 
+    # No framework: autosuggestions, highlighting and the prompt are their own
+    # modules, z is zoxide, and what oh-my-zsh used to add is the handful of
+    # lines below. Its "z" plugin also shadowed zoxide's z entirely.
     zsh = {
       enable = true;
+      enableCompletion = true;
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
-      initContent = lib.mkMerge [
-        # Ahead of oh-my-zsh's compinit, so the fpath+= inside registers.
-        # ~/.zprofile used to get that ordering for free by running first.
-        (lib.mkBefore ''
-          # One compdump for all hosts and zsh versions; oh-my-zsh only sets
-          # ZSH_COMPDUMP when it is unset.
-          export ZSH_COMPDUMP="''${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
-          mkdir -p "''${ZSH_COMPDUMP%/*}"
-
-          if [ -f "$HOME/.orbstack/shell/init.zsh" ]; then
-            source "$HOME/.orbstack/shell/init.zsh"
-          fi
-        '')
-        ''
-          if [ -d "/Applications/Little Snitch.app/Contents/Components" ]; then
-            export PATH="/Applications/Little Snitch.app/Contents/Components:$PATH"
-          fi
-
-          # Homebrew shims (sdkmanager, avdmanager, apkanalyzer). Appended, never
-          # prepended, so Nix-provided tools keep priority.
-          if [ -d /opt/homebrew/bin ]; then
-            export PATH="$PATH:/opt/homebrew/bin"
-          fi
-        ''
-      ];
-      oh-my-zsh = {
-        enable = true;
-        plugins = [
-          "colored-man-pages"
-          "git"
-          "vi-mode"
-          "sudo"
-          "z"
-        ];
+      defaultKeymap = "viins";
+      history = {
+        size = 50000;
+        save = 50000;
+        ignoreDups = true;
+        share = true;
       };
+      initContent = ''
+        # Arrow-navigable completion menu, case-insensitive like oh-my-zsh.
+        zstyle ':completion:*' menu select
+        zstyle ':completion:*' matcher-list 'm:{a-zA-Z-_}={A-Za-z_-}' 'r:|=*' 'l:|=* r:|=*'
+
+        # Colored man pages (bold/underline rendered in theme colors).
+        export LESS_TERMCAP_mb=$'\e[1;31m'
+        export LESS_TERMCAP_md=$'\e[1;34m'
+        export LESS_TERMCAP_me=$'\e[0m'
+        export LESS_TERMCAP_se=$'\e[0m'
+        export LESS_TERMCAP_so=$'\e[1;33m'
+        export LESS_TERMCAP_ue=$'\e[0m'
+        export LESS_TERMCAP_us=$'\e[4;35m'
+
+        if [ -f "$HOME/.orbstack/shell/init.zsh" ]; then
+          source "$HOME/.orbstack/shell/init.zsh"
+        fi
+
+        if [ -d "/Applications/Little Snitch.app/Contents/Components" ]; then
+          export PATH="/Applications/Little Snitch.app/Contents/Components:$PATH"
+        fi
+
+        # Homebrew shims (sdkmanager, avdmanager, apkanalyzer). Appended, never
+        # prepended, so Nix-provided tools keep priority.
+        if [ -d /opt/homebrew/bin ]; then
+          export PATH="$PATH:/opt/homebrew/bin"
+        fi
+      '';
     };
   };
 }

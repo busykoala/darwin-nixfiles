@@ -2,17 +2,14 @@
   description = "Darwin configuration (stable)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    # Unstable is only for codediff.nvim: stable 26.05 still ships 2.45.x
-    # against a current 4.x and review.nvim tracks its API closely.
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, darwin, ... }:
+  outputs = { self, nixpkgs, home-manager, darwin, ... }:
     let
       allowedUnfreePackages = [
         "claude-code"
@@ -21,14 +18,6 @@
 
       allowListedUnfree = pkg:
         builtins.elem (nixpkgs.lib.getName pkg) allowedUnfreePackages;
-
-      # See the nixpkgs-unstable input comment: codediff.nvim only.
-      pkgsUnstable = import nixpkgs-unstable {
-        system = "aarch64-darwin";
-        config = {
-          allowUnfreePredicate = allowListedUnfree;
-        };
-      };
 
       # Shared darwin system builder — call with per-host values.
       mkDarwinConfig = { userName, sshIdentityFile }: darwin.lib.darwinSystem {
@@ -55,7 +44,7 @@
               backupFileExtension = "before-home-manager";
               users.${userName} = import ./home.nix;
               extraSpecialArgs = {
-                inherit pkgsUnstable sshIdentityFile;
+                inherit sshIdentityFile;
               };
             };
           }
@@ -94,13 +83,16 @@
         {
           lint = pkgs.runCommandLocal "nixfiles-lint"
             {
-              nativeBuildInputs = with pkgs; [ deadnix jq nixpkgs-fmt statix ];
+              nativeBuildInputs = with pkgs; [ deadnix jq nixpkgs-fmt ruff shellcheck statix stylua ];
             }
             ''
               cd ${self}
               nixpkgs-fmt --check .
               statix check .
               deadnix --fail .
+              ruff check --no-cache scripts/
+              shellcheck assets/tmux-status-right.sh
+              stylua --check modules/programs/nvim/
               jq -e . assets/littlesnitch/dev-baseline.lsrules > /dev/null
               touch $out
             '';

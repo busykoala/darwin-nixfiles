@@ -10,12 +10,9 @@ wk.add({
   { "<leader>c", group = "code" },
   { "<leader>f", group = "find" },
   { "<leader>g", group = "git" },
-  { "<leader>i", group = "images" },
-  { "<leader>n", group = "notifications" },
   { "<leader>r", group = "review" },
   { "<leader>s", group = "search" },
   { "<leader>t", group = "terminal" },
   { "<leader>u", group = "ui toggles" },
-  { "<leader>ui", desc = "Toggle indent guides" },
   { "<leader>x", group = "diagnostics" },
 })
