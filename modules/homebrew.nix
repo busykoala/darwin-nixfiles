@@ -39,9 +39,11 @@ _:
       "proton-mail"
       "proton-pass"
       "protonvpn"
-      "raycast"
       "shottr"
       "signal"
+      # Launcher. Needs macOS >= 26; replaced raycast, which was ~414 MB for
+      # one extension. Finds nix apps under ~/Applications/Home Manager Apps.
+      "tinycast"
       "zoom"
     ];
 

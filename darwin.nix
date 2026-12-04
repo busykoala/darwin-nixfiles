@@ -44,6 +44,15 @@ in
     # Finder slot; neither is settable.
     defaults.CustomUserPreferences = {
       NSGlobalDomain.NSFileViewer = "com.binarynights.ForkLift";
+
+      # Tinycast keeps one JSON string per binding under hotkey.<action>.
+      # carbonKeyCode 49 is Space, carbonModifiers 256 is Carbon's cmdKey, so
+      # this is Cmd+Space. Spotlight's own Cmd+Space is left alone: disabling it
+      # means writing AppleSymbolicHotKeys, which replaces the whole dictionary
+      # and would drop the other 21 entries. Tinycast's onboarding turns that
+      # symbolic hotkey off itself on a machine where Spotlight still holds it.
+      "com.abueammar.tinycast"."hotkey.togglePalette" =
+        ''{"combo":{"_0":{"carbonKeyCode":49,"carbonModifiers":256}}}'';
     };
 
     keyboard = {
