@@ -10,7 +10,12 @@ _:
       # Upgrade to whatever the local brew metadata knows. autoUpdate stays off,
       # so `make rebuild` is stable; upgrades land when `make update` has run
       # `brew update` first.
-      upgrade = true;
+      #
+      # Temporarily off: the libreoffice cask pins a stale sha256 (upstream
+      # re-rolled the 26.8.3 dmg), so every upgrade attempt fails the checksum
+      # and aborts activation. Re-enable once this is merged:
+      # https://github.com/Homebrew/homebrew-cask/pull/307871
+      upgrade = false;
       extraEnv = {
         HOMEBREW_NO_ANALYTICS = "1";
         HOMEBREW_NO_ENV_HINTS = "1";
