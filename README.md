@@ -1,7 +1,7 @@
 # Darwin Nixfiles
 
 nix-darwin + home-manager for two hosts: `Matthiass-MacBook-Air` and
-`matthiass-macbook-pro`. Determinate Nix owns the daemon, so `nix.enable = false`.
+`Matthiass-MacBook-Pro`. Determinate Nix owns the daemon, so `nix.enable = false`.
 Homebrew covers what Nix cannot own on macOS: GUI app casks, Mac App Store
 apps via `masApps`, and the Android SDK root that `sdkmanager` has to write
 into. `onActivation.cleanup = "uninstall"` makes those lists the single
@@ -26,23 +26,23 @@ sudo -H nix run .#darwin-rebuild -- switch --flake .#$(hostname -s)
 ## Daily
 
 ```bash
-make help                # list all targets (default)
-make rebuild             # switch this host, then repair Little Snitch rules
-make check               # flake check, fmt/statix/deadnix checks, dry-run every host
-make format              # rewrite sources: nix fmt + statix fix
+make                     # list targets (default)
+make rebuild             # switch this host (repairs LS rules on activation)
+make check               # format, lint, dry-run build every host
 make update              # flake update + brew update, then rebuild
 make clean               # Nix GC (7d) + brew cleanup
-make deep-clean          # aggressive; requires REALLY_DEEP_CLEAN=1
-make littlesnitch-rules  # repair the Little Snitch model only
-make littlesnitch-prune  # repair + drop rules for uninstalled software
-make kill-tmux           # kill the 'main' session
+make littlesnitch-rules  # repair LS rules without a full rebuild
 ```
 
+`make check` rewrites sources rather than only reporting, so run it before
+committing; CI asserts the tree is already clean.
+
 `make rebuild` resolves the host from `hostname -s`, which must match a flake
-output. To target one explicitly, skipping post-rebuild maintenance:
+output. The host attributes are the names macOS derives from `ComputerName`.
+To target the other host, or this one from a renamed machine:
 
 ```bash
-sudo -H darwin-rebuild switch --flake .#matthiass-macbook-pro
+sudo -H darwin-rebuild switch --flake .#Matthiass-MacBook-Pro
 ```
 
 ## Keymaps
@@ -116,7 +116,7 @@ Rebuilds change `/nix/store/...` paths, so rules pointing at Nix executables go
 stale even when the app is unchanged. `littlesnitch-nix-rules` remaps them to the
 active profile closure, resolves Nix launcher scripts to the signed executable,
 refreshes SHA256 code requirements, and prunes stale `type: none` ones. It runs
-on activation and again from `make rebuild`.
+automatically on activation, so `make rebuild` covers it.
 
 ```bash
 sudo littlesnitch-nix-rules               # compute only; writes the repaired

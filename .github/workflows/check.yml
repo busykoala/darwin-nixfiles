@@ -15,3 +15,6 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v16
       - uses: DeterminateSystems/magic-nix-cache-action@v9
       - run: make check
+      # make check rewrites sources, so a dirty tree here means the commit was
+      # pushed unformatted. Without this the formatting gate checks its own output.
+      - run: git diff --exit-code

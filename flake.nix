@@ -67,7 +67,7 @@
           sshIdentityFile = "~/.ssh/id_ed25519";
         };
 
-        matthiass-macbook-pro = {
+        Matthiass-MacBook-Pro = {
           userName = "speedy";
           sshIdentityFile = "~/.ssh/id_rsa";
         };
