@@ -53,6 +53,10 @@ in
       # symbolic hotkey off itself on a machine where Spotlight still holds it.
       "com.abueammar.tinycast"."hotkey.togglePalette" =
         ''{"combo":{"_0":{"carbonKeyCode":49,"carbonModifiers":256}}}'';
+      # Clipboard history on Cmd+Shift+V (V=9, cmd|shift=256+512); replaces
+      # Maccy. Inside the palette Enter pastes the selected entry.
+      "com.abueammar.tinycast"."hotkey.command:clipboard-history" =
+        ''{"combo":{"_0":{"carbonKeyCode":9,"carbonModifiers":768}}}'';
     };
 
     keyboard = {
