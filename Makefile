@@ -27,7 +27,13 @@ update: ## Update flake inputs and Homebrew, then rebuild
 check: ## Format, lint, then dry-run build every host
 	@echo "🧽 Formatting Nix sources..."
 	nix fmt .
-	statix fix .
+	@# Convenience only, and not present on a CI runner. The flake's lint check
+	@# below runs `statix check` hermetically, so CI still gates on it.
+	@if command -v statix >/dev/null 2>&1; then \
+		statix fix .; \
+	else \
+		echo "statix not on PATH; the flake lint check verifies it"; \
+	fi
 	nix flake check --show-trace --keep-going
 	@set -e; \
 	for host in $$(nix eval .#darwinConfigurations --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)' --raw); do \
