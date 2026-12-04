@@ -7,6 +7,10 @@ _:
       # Not "zap": that would also delete app data such as the Little Snitch
       # rule database and Proton accounts.
       cleanup = "uninstall";
+      # Upgrade to whatever the local brew metadata knows. autoUpdate stays off,
+      # so `make rebuild` is stable; upgrades land when `make update` has run
+      # `brew update` first.
+      upgrade = true;
       extraEnv = {
         HOMEBREW_NO_ANALYTICS = "1";
         HOMEBREW_NO_ENV_HINTS = "1";
