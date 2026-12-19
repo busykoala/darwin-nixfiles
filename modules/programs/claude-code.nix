@@ -196,6 +196,9 @@ in
     };
   };
 
+  # The pyright-lsp plugin starts pyright-langserver from PATH.
+  home.packages = [ pkgs.pyright ];
+
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     settings="${config.home.homeDirectory}/.claude/settings.json"
     run mkdir -p "$(dirname "$settings")"
