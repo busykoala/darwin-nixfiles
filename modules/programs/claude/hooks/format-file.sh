@@ -1,15 +1,10 @@
-# PostToolUse hook (Edit|Write): format the file Claude just changed with the
-# project's own tooling, and hand remaining lint errors back to Claude.
-#
-# Contract: JSON on stdin (tool_input.file_path, cwd). Exit 0 = fine,
-# exit 2 + stderr = Claude sees the message and fixes it.
+# First step of the PostToolUse hook (see post-edit.sh), given the changed
+# file as $1: format it with the project's own tooling, and hand remaining lint
+# errors back to Claude (exit 2 + stderr).
 # Formatters run only when the project already uses them, so repos without a
 # formatter config are never reformatted behind your back.
 
-input="$(cat)"
-file="$(jq -r '.tool_input.file_path // empty' <<<"$input")"
-[[ -n "$file" && -f "$file" ]] || exit 0
-
+file="$1"
 dir="$(dirname "$file")"
 
 # Walk up from the file to the first directory containing one of the markers.
@@ -62,7 +57,9 @@ case "$file" in
     nixpkgs-fmt "$file" >/dev/null 2>&1 || true
     ;;
   *.sh | *.bash)
-    out="$(shellcheck -S warning "$file" 2>&1)" \
+    # SC2148 off: a fragment without a shebang (one that nix wraps) is fine
+    # and gets checked as bash.
+    out="$(shellcheck -S warning -e SC2148 "$file" 2>&1)" \
       || fail "shellcheck found issues in $file:"$'\n'"$out"
     ;;
   *)

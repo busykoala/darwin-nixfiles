@@ -79,6 +79,7 @@
       checks.aarch64-darwin =
         let
           pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+          claude = import ./modules/programs/claude/hooks { inherit pkgs; };
         in
         {
           lint = pkgs.runCommandLocal "nixfiles-lint"
@@ -90,10 +91,38 @@
               nixpkgs-fmt --check .
               statix check .
               deadnix --fail .
-              ruff check --no-cache scripts/
-              shellcheck assets/tmux-status-right.sh
+              ruff check --no-cache scripts/ modules/programs/claude/hooks/
+              shellcheck assets/tmux-status-right.sh modules/programs/claude/hooks/test.sh
               stylua --check modules/programs/nvim/
               jq -e . assets/littlesnitch/dev-baseline.lsrules > /dev/null
+
+              # Text Claude loads into every session (or every matching one)
+              # may not grow unnoticed: over budget, shorten it or move it.
+              budget() {
+                local max="$1" file bytes
+                shift
+                for file in "$@"; do
+                  bytes="$(wc -c < "$file")"
+                  if [ "$bytes" -gt "$max" ]; then
+                    echo "$file is $bytes bytes, budget $max" >&2
+                    exit 1
+                  fi
+                done
+              }
+              budget 3000 modules/programs/claude/CLAUDE.md
+              budget 1500 modules/programs/claude/rules/*.md modules/programs/claude/output-styles/*.md
+              touch $out
+            '';
+
+          # The hook scripts run against sample payloads; building them also
+          # runs shellcheck over each one.
+          claude-hooks = pkgs.runCommandLocal "claude-hooks-test"
+            {
+              nativeBuildInputs = (with pkgs; [ coreutils git jq ])
+                ++ builtins.attrValues claude;
+            }
+            ''
+              bash ${./modules/programs/claude/hooks/test.sh}
               touch $out
             '';
         };

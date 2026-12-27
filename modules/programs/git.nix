@@ -37,9 +37,13 @@ in
       "*.swo"
       "nohup.out"
       ".direnv"
-      # Personal Claude Code memory files: never commit them.
+      # Personal Claude Code files: never commit them. Claude Code would add
+      # the settings entry itself, but cannot write this nix-managed file.
       "CLAUDE.md"
       "CLAUDE.local.md"
+      "**/.claude/settings.local.json"
+      "**/.claude/check"
+      "**/.claude/size-gate"
     ];
     settings = {
       user.email = "matthias@busykoala.io";
