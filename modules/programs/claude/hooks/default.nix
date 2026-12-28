@@ -10,6 +10,15 @@ let
       text = prelude + builtins.readFile ./${name}.sh;
     };
   hook = script "";
+  # -I: without it Python puts the script's folder, all of /nix/store, on its
+  # import path and lists it on every call.
+  pythonScript = name: file:
+    pkgs.writeShellApplication {
+      inherit name;
+      text = ''
+        exec ${pkgs.python3}/bin/python3 -I ${file} "$@"
+      '';
+    };
   # Scripts that read a repository's untracked Claude files need main_root.
   repoLib = builtins.readFile ./lib.sh;
 in
@@ -39,12 +48,10 @@ rec {
 
   requireSummary = hook "require-summary" [ pkgs.jq ];
 
-  rmGuard = pkgs.writeShellApplication {
-    name = "claude-rm-guard";
-    text = ''
-      exec ${pkgs.python3}/bin/python3 ${./rm-guard.py} "$@"
-    '';
-  };
+  rmGuard = pythonScript "claude-rm-guard" ./rm-guard.py;
+
+  # Both the command and, as `pentest-scope guard`, the hook.
+  pentestScope = pythonScript "pentest-scope" ./pentest-scope.py;
 
   tier = pkgs.writeShellApplication {
     name = "claude-tier";

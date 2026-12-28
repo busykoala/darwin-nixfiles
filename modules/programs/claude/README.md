@@ -16,12 +16,13 @@ The scripts are packaged in `hooks/default.nix` and tested by `hooks/test.sh`
 | `post-edit` hook | After every Edit/Write, in this order. `format-file`: ruff / prettier+eslint / tofu fmt / nixpkgs-fmt / shellcheck, only where the project already uses the tool; unfixable lint goes back to Claude. `size-gate`: a source file over the line limit may not grow (it can still be edited and shrunk). |
 | `stop-check` hook | When Claude wants to stop: runs the repo's `.claude/check`, or without one only the tests related to the changed files. A failure goes back to Claude; a tree state that failed blocks only once. |
 | `rm-guard` hook | Before every Bash command: `rm -r/-f` of caches and other regenerable folders (`node_modules`, `.venv`, `.next`, …), temporary files and the project's `temp/` or `tmp/` runs without a prompt, any other one asks. |
+| `pentest-scope` command and hook | Opens and closes the scope of a blackbox test; the testing tools are blocked outside it. |
 | `require-summary` hook | A Bash command over 100 characters needs a description, so a permission prompt always says in words what the command does. |
 | `claude-tier` | Sets what Claude may push, merge and deploy in a repo (see below). |
 | `/project-setup` skill | Asks a few questions about a repo, new or existing, and sets it up: tier, check, size limit, short CLAUDE.md. |
-| `/security-audit` skill | Audits a system or repo you own: scope in `docs/SECURITY.md`, scan as code and from outside, prove findings safely, plan the hardening. Runs on Opus, because the Cyber Verification Program does not cover Fable. |
+| `/security-audit` skill | Audits a system or repo you own. `whitebox` (default) is read-only: scope in `docs/SECURITY.md`, scan as code, from outside and from inside (cluster, nodes, databases, messaging, identity provider), prove findings safely, plan the hardening. `blackbox <target>` attacks the running system from outside, with playbooks for web apps, nodes and clusters, data services and identity (see [Pentest scope](#pentest-scope)). Runs on Opus, because the Cyber Verification Program does not cover Fable. |
 | Status line | `model · repo@branch* · ctx % · $cost` |
-| Settings | Vim input mode, secret-file read deny list, confirmation for apply/destroy/force-push and for database, Kafka and secret-store access, allowlist for read-only checks, ask before switching models on a flagged request. Merged into `~/.claude/settings.json` on switch (the file stays writable). |
+| Settings | Vim input mode, secret-file read deny list, confirmation for apply/destroy/force-push and for database, Kafka and secret-store access and sqlmap beyond proof, allowlist for read-only checks, ask before switching models on a flagged request. Merged into `~/.claude/settings.json` on switch (the file stays writable). |
 | Neovim | claudecode.nvim: Claude in a right split, selection/buffer context, edits as native diffs. |
 
 ## One-time after switching
@@ -53,6 +54,25 @@ deploy there; without an argument it prints the tiers (`hands-off`, `ask`,
 `ship`). In every tier force-pushes and tofu/kubectl/helm/ansible applies still
 prompt. A linked worktree outside the repo folder gets the rules but not the
 tier line, so Claude falls back to asking there.
+
+## Pentest scope
+
+`/security-audit blackbox <targets>` proposes the scope; approving that prompt
+opens it. By hand, in any shell:
+
+```sh
+pentest-scope open app.example.ch '*.lab.example.ch' 192.0.2.0/28 \
+  --exclude mail.lab.example.ch --hours 4   # default 4, at most 72
+pentest-scope          # what is open, with resolved addresses
+pentest-scope close
+```
+
+One scope is open at a time, for all sessions. Without one, attack tools (sqlmap,
+ffuf, dalfox, katana, ...) reach only localhost; with one, nmap, naabu and nuclei
+have to respect it too. Allowed calls are logged with their time in
+`~/.local/state/pentest/log.tsv`. It guards against mistakes and is no sandbox:
+curl, psql, kubectl and scripts are not checked. Start a blind test in an empty
+folder, so that no repository's CLAUDE.md gives the answers away.
 
 ## Neovim keys (leader is `,`)
 

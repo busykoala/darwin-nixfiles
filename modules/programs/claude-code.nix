@@ -72,6 +72,12 @@ in
               type = "command";
               command = lib.getExe scripts.requireSummary;
               timeout = 10;
+            }
+            {
+              type = "command";
+              command = "${lib.getExe scripts.pentestScope} guard";
+              timeout = 10;
+              onFailure = "block";
             }];
         }];
         PostToolUse = [{
@@ -113,6 +119,8 @@ in
           "Read(~/.aws/**)"
           # Prints stored credentials into the transcript.
           "Bash(git credential*)"
+          # Only the pentest-scope command writes the scope.
+          "Edit(~/.local/state/pentest/**)"
         ];
         # Always confirm state-changing infra and destructive git operations,
         # whatever a project allows.
@@ -128,6 +136,8 @@ in
             helm = [ "install" "upgrade" "uninstall" ];
             # `kv` and `read` also print secret values.
             bao = [ "kv" "read" "write" "patch" "delete" "operator" "policy" "auth" "secrets" "token" "unwrap" "lease" "audit" ];
+            # Past proving an injection: reading data, shells, writes.
+            sqlmap = [ "-a" "--all" "--dump" "--passwords" "--sql-" "--os-" "--file-" "--udf-inject" "--priv-esc" "--reg-" "--risk 3" "--risk=3" ];
             # `consume` prints message contents, which can be personal data.
             kafkactl = [ "alter" "clone" "consume" "create" "delete" "produce" "reset" ];
             # fd and rg are allowed below; these flags make them run a command.
@@ -138,6 +148,8 @@ in
           "Bash(uv run ansible-playbook*)"
           # A rule cannot tell a SELECT from a DELETE.
           "Bash(psql*)"
+          # Approving this prompt is what defines the scope of a pentest.
+          "Bash(pentest-scope open*)"
         ];
         # Read-only / local checks that otherwise prompt all the time.
         allow = [
@@ -224,5 +236,5 @@ in
     };
   };
 
-  home.packages = [ scripts.tier ];
+  home.packages = [ scripts.tier scripts.pentestScope ];
 }

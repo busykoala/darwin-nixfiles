@@ -151,14 +151,18 @@ project="$work/project"
 mkdir -p "$project/temp/real"
 ln -s /usr "$project/temp/link"
 
-# rm_case <allow|ask|none> <command> [cwd]
-rm_case() {
-  local got
-  got="$(jq -n --arg command "$2" --arg cwd "${3:-$project}" \
-    '{tool_input: {command: $command}, cwd: $cwd}' | claude-rm-guard |
+# decision_case <want> <label> <command> <cwd> <hook...>
+decision_case() {
+  local want="$1" label="$2" command="$3" cwd="$4" got
+  shift 4
+  got="$(jq -n --arg command "$command" --arg cwd "$cwd" \
+    '{tool_input: {command: $command}, cwd: $cwd}' | "$@" |
     jq -r '.hookSpecificOutput.permissionDecision')"
-  [[ "${got:-none}" == "$1" ]] || fail "rm-guard: '$2' gave ${got:-none}, expected $1"
+  [[ "${got:-none}" == "$want" ]] || fail "$label: '$command' gave ${got:-none}, expected $want"
 }
+
+# rm_case <allow|ask|none> <command> [cwd]
+rm_case() { decision_case "$1" rm-guard "$2" "${3:-$project}" claude-rm-guard; }
 
 rm_case allow 'rm -rf .pytest_cache'
 rm_case allow 'rm -rf .pytest_cache .ruff_cache'
@@ -311,6 +315,81 @@ expect_exit 0 "tier: nothing is written into the worktree" test ! -e "$work/tier
 
 expect_exit 64 "tier: unknown tier" claude-tier bogus
 expect_exit 128 "tier: outside a repository" env -C "$work/plain" claude-tier ask
+
+# --- pentest-scope ------------------------------------------------------------
+export XDG_STATE_HOME="$work/state"
+
+# scope_case <deny|ask|none> <command>
+scope_case() { decision_case "$1" pentest-scope "$2" "$work" pentest-scope guard; }
+
+# No scope: attack tools reach only this machine, scanners are not its business.
+scope_case deny 'sqlmap -u https://app.example.ch/?id=1 --batch'
+scope_case none 'sqlmap -u http://localhost:3000/?id=1 --batch'
+scope_case none 'ffuf -u http://127.0.0.1:8000/FUZZ -w words.txt'
+scope_case none 'nmap -sV app.example.ch'
+scope_case none 'sqlmap -hh'
+scope_case none 'rg sqlmap README.md'
+scope_case none 'command -v sqlmap'
+scope_case none 'nix build nixpkgs#sqlmap'
+scope_case none 'git commit -m "Add sqlmap and ffuf"'
+scope_case none $'cat > notes.md <<\'E\'\nsqlmap isn\'t run here\nffuf -u https://other.example/\nE\nls'
+
+expect_exit 2 "pentest-scope: a whole network is refused" pentest-scope open 10.0.0.0/8
+expect_exit 2 "pentest-scope: a top-level wildcard is refused" pentest-scope open '*.ch'
+expect_exit 2 "pentest-scope: a word is refused" pentest-scope open production
+expect_exit 2 "pentest-scope: a scope has to end" pentest-scope open a.example.ch --hours 1000
+expect_exit 0 "pentest-scope: open" pentest-scope open https://app.example.ch/login \
+  '*.lab.example.ch' 192.0.2.0/28 --exclude mail.lab.example.ch --exclude 192.0.2.5
+
+scope_case none 'sqlmap -u "https://app.example.ch/?id=1&b=2" --batch -H "X: $TOKEN"'
+scope_case none 'sqlmap -u https://app.example.ch/ --data "url=http://169.254.169.254/"'
+scope_case none 'ffuf -u https://app.example.ch/FUZZ -w words.txt -o out.json 2>&1 | tail -5'
+scope_case none 'ffuf -u https://FUZZ.lab.example.ch/ -w words.txt'
+scope_case none 'uvx schemathesis run https://app.example.ch/openapi.json --rate-limit 5/s'
+scope_case none 'nmap -sV -p 22,443 192.0.2.7 app.example.ch'
+scope_case none 'nuclei -u https://app.example.ch -t http/cves/ -rl 20'
+scope_case none 'curl https://docs.example.org/'
+
+scope_case deny 'sqlmap -u https://example.ch/?id=1'
+scope_case deny 'sqlmap --url=https://evil.example/?id=1'
+scope_case deny 'sqlmap -u https://app.example.ch@evil.example/'
+scope_case deny 'sqlmap -u https://app.example.ch.evil.example/'
+scope_case deny 'ffuf -u https://mail.lab.example.ch/FUZZ -w words.txt'
+scope_case deny 'nmap 192.0.2.5'
+scope_case deny 'nmap 192.0.2.0/28'
+scope_case deny 'nmap 192.0.2.0/24'
+scope_case deny 'nmap 192.0.2.1-200'
+scope_case deny 'nmap app.example.ch other.example'
+scope_case deny 'nmap -iL hosts.txt'
+scope_case deny 'nmap $HOSTS'
+scope_case deny 'naabu -host app.example.ch,other.example'
+scope_case deny 'nuclei -l hosts.txt'
+scope_case deny 'sqlmap -r request.txt'
+scope_case deny 'sqlmap -u "$URL"'
+scope_case deny 'katana -u https://app.example.ch -ns'
+scope_case deny 'cat hosts | xargs -n1 sqlmap -u'
+scope_case deny 'for h in a b; do ffuf -u https://$h/FUZZ -w words.txt; done'
+scope_case deny "bash -c 'sqlmap -u https://other.example/'"
+scope_case deny "timeout 60 sh -c 'sqlmap -u https://other.example/'"
+scope_case deny "if true; then sudo bash -c 'sqlmap -u https://other.example/'; fi"
+scope_case deny 'ssh app.example.ch nmap other.example'
+scope_case deny 'feroxbuster --stdin -u https://app.example.ch'
+scope_case deny 'hydra -M hosts.txt app.example.ch ssh'
+scope_case none 'sqlmap -v 1 -u https://app.example.ch/ --batch'
+scope_case deny 'echo "$(sqlmap -u https://other.example/)"'
+scope_case deny 'cd /tmp && TOKEN=x sudo -E sqlmap -u https://other.example/'
+scope_case deny 'nix run nixpkgs#wapiti -- -u https://other.example/'
+scope_case ask "sqlmap -u 'https://app.example.ch"
+expect_exit 0 "pentest-scope: allowed calls are logged" grep -q $'\tnmap\t192.0.2.7 app.example.ch$' \
+  "$XDG_STATE_HOME/pentest/log.tsv"
+expect_exit 1 "pentest-scope: denied calls are not" grep -q evil "$XDG_STATE_HOME/pentest/log.tsv"
+
+jq '.until = 0' "$XDG_STATE_HOME/pentest/scope.json" >"$work/expired.json"
+cp "$work/expired.json" "$XDG_STATE_HOME/pentest/scope.json"
+scope_case deny 'sqlmap -u https://app.example.ch/'
+pentest-scope open app.example.ch >/dev/null
+pentest-scope close >/dev/null
+scope_case deny 'sqlmap -u https://app.example.ch/'
 
 if ((failures)); then
   echo "$failures hook test(s) failed" >&2
