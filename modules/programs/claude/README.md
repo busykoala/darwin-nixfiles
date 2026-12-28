@@ -33,8 +33,7 @@ jq -r '.enabledPlugins | to_entries[] | select(.value) | .key' ~/.claude/setting
   | xargs -n1 claude plugin install
 ```
 
-Every other plugin is declared `false` there. To audit a repo's code:
-`claude plugin install claude-security@claude-plugins-official --scope local`. To use superpowers in one repo:
+Every other plugin is declared `false` there. To use superpowers in one repo:
 `claude plugin enable superpowers@claude-plugins-official --scope local`.
 
 ## Per repository

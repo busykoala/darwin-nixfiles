@@ -167,8 +167,7 @@ in
         "context7@claude-plugins-official" = true;
         "frontend-design@claude-plugins-official" = true;
         "playwright@claude-plugins-official" = true;
-        # Enabled per project where code is audited; its scans use many tokens.
-        "claude-security@claude-plugins-official" = false;
+        "claude-security@claude-plugins-official" = true;
         "superpowers@claude-plugins-official" = false;
         # The copy synced from the claude.ai account loads as soon as the
         # marketplace one is off.
