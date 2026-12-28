@@ -74,19 +74,33 @@ let
     stern # Kubernetes log tailer
   ];
 
+  dataTools = with pkgs; [
+    kafkactl # Kafka topics, consumer groups and ACLs
+    openbao # Secret store CLI (bao)
+    postgresql # psql and pg_dump
+    valkey # valkey-cli and redis-cli
+  ];
+
   securityTools = with pkgs; [
+    dalfox # Cross-site scripting tests
     dnsx # DNS toolkit
+    ffuf # Web path and parameter discovery
     gitleaks # Secrets in git history
     httpx # HTTP probing
+    katana # Web crawler
     kubescape # Kubernetes manifest and cluster hardening checks
     mtr # Network route diagnostics
     naabu # Port scanner
     nmap # Network scanner
     nuclei # Known-vulnerability checks
+    sqlmap # SQL injection testing
+    ssh-audit # SSH server algorithm checks
     subfinder # Subdomain discovery
     testssl # TLS configuration checks
     trivy # Vulnerability and misconfig scanner
+    websocat # WebSocket client
     wireshark # Packet analyzer
+    zizmor # GitHub Actions workflow checks
   ];
 
   desktopTools = with pkgs; [
@@ -107,6 +121,7 @@ in
     ++ cloudTools
     ++ developerTools
     ++ kubernetesTools
+    ++ dataTools
     ++ securityTools
     ++ desktopTools;
 }
