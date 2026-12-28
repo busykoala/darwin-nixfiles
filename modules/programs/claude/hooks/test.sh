@@ -234,6 +234,20 @@ rm_case ask 'rm -rf build dist data .git .env'
 rm_case ask 'rm -rf src' /Users/nobody/.cache/project
 rm_case ask 'rm -rf /private/tmp/claude-501'
 rm_case ask 'rm -rf /private/tmp/claude-501/*'
+rm_case ask $'rm \\\n  -rf src'
+rm_case ask 'rm -rf /Users/nobody/.venv/project/src' /Users/nobody/.venv/project
+rm_case ask 'git clone u /tmp/x || cd /tmp/x && rm -rf .git'
+rm_case ask 'echo x | cd /tmp/x && rm -rf src'
+rm_case ask 'T=/tmp/x; source .env; rm -rf $T/y'
+rm_case ask 'T=/tmp/x; . ./env.sh; rm -rf $T/y'
+rm_case ask 'T=/tmp/x/y; rm -rf $T:h:h:h'
+rm_case ask 'IFS=/; T=/tmp/src; rm -rf $T/y'
+rm_case ask "rm -rf $HOME/.cache"
+rm_case ask 'rm -rf /opt/homebrew/lib/node_modules'
+rm_case ask 'find /opt -name node_modules -exec rm -rf {} +'
+rm_case allow "rm -rf $HOME/other/node_modules"
+rm_case allow "find $HOME/other -name __pycache__ -exec rm -rf {} +"
+rm_case none 'T=/tmp/x; find . -name a; rm -rf $T/y'
 # Inputs the original guard let through silently.
 rm_case ask 'rm -rf /tmp/a#b /Users/nobody/x'
 rm_case ask "rm -rf /tmp/x ';' /Users/nobody/x"

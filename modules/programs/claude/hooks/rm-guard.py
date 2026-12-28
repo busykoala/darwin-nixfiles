@@ -15,7 +15,8 @@ path in Claude's own temporary folder, or paths below the session directory's
 scratch folders (SCRATCH_DIRS, e.g. <project>/temp/x). Paths are resolved
 through symlinks first. Understood besides plain paths:
   - variables set to a plain value at the very start of the command and never
-    mentioned as a bare word again (T=/tmp/x; rm -rf $T/y)
+    mentioned as a bare word again (T=/tmp/x; rm -rf $T/y), unless the
+    command sources a file or uses eval
   - one pair of double quotes around the whole path
   - * and ? in the last component, below a folder in a temporary folder
   - cd <temporary folder> && rm ..., up to the end of that && chain
@@ -31,7 +32,8 @@ import shlex
 import sys
 
 # Regenerable by name alone. Not build/, dist/, cache/ or data/: some projects
-# keep things there that cannot be recreated.
+# keep things there that cannot be recreated. Not .cache either: ~/.cache is
+# shared by every program.
 CACHE_DIRS = frozenset(
     {
         "__pycache__",
@@ -47,7 +49,6 @@ CACHE_DIRS = frozenset(
         ".turbo",
         ".parcel-cache",
         ".nyc_output",
-        ".cache",
     }
 )
 # Scratch: nothing is kept there. Resolved, because /tmp is a symlink on macOS.
@@ -62,14 +63,16 @@ PLAIN_FLAGS = re.compile(r"-[rRfv]+")
 # A flag that makes rm recursive or forced: any option with r, R or f in it.
 RISKY_FLAG = re.compile(r"--?[a-zA-Z-]*[rRf][a-zA-Z-]*")
 # An rm word followed, before the next separator, by such a flag. Counted on
-# the raw text, so an rm inside quotes or a substitution counts too.
+# the text, not on parsed words, so an rm inside quotes or a substitution counts too.
 RISKY_RM = re.compile(r"(?<![\w.-])rm(?![\w.-])[^;&|\n]*?\s--?[a-zA-Z-]*[rRf]")
 # The same, up to the end of the statement: what the prompt quotes.
 RM_STATEMENT = re.compile(RISKY_RM.pattern + r"[^;&|\n]*")
 # NAME=value at the start of a command, ended by a separator that keeps it in
 # this shell. The value is plain text and earlier variables, maybe quoted.
 ASSIGNMENT = re.compile(r"""\s*([A-Za-z_]\w*)=("?)([\w./@%+:,${}-]*)\2[ \t]*(?:;|&&|\n)""")
-VARIABLE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
+VARIABLE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)(?![\w:]))")
+# May change any variable. "." only as a command: elsewhere it is a path.
+SOURCES = re.compile(r"\b(?:source|eval)\s|(?:^|[;&|(\n])\s*\.\s")
 UNSAFE = re.compile(r"""[*?\[\]$`~{}'"\\]""")
 FIND_PLAIN = frozenset({"-type", "-maxdepth", "-mindepth"})  # take one value
 FIND_FLAGS = frozenset({"-prune", "-depth"})
@@ -98,6 +101,15 @@ def in_temp(real: str) -> bool:
     return OWN_TEMP.fullmatch(real) is None and any(below(real, root) for root in TEMP_ROOTS)
 
 
+def names_cache(real: str, cwd: str) -> bool:
+    """A cache name below the session directory or else the home directory,
+    not one in the way to it: a project may lie in a folder of that name."""
+    for root in (os.path.realpath(cwd), os.path.expanduser("~")):
+        if below(real, root):
+            return bool(CACHE_DIRS & set(real[len(root) :].split("/")))
+    return False
+
+
 def expand_leading(command: str) -> str:
     """The command without its leading assignments, their values filled in.
     A name that is mentioned again other than as $NAME or ${NAME} may have been
@@ -110,7 +122,8 @@ def expand_leading(command: str) -> str:
     while match := ASSIGNMENT.match(command):
         values[match[1]] = fill(match[3])
         command = command[match.end() :]
-    values.pop("IFS", None)
+    if "IFS" in values or SOURCES.search(command):
+        return command
     for name in list(values):
         if re.search(rf"(?<![\w$])(?<!\$\{{){name}(?!\w)", command):
             del values[name]
@@ -136,8 +149,7 @@ def is_disposable(path: str, cwd: str, *, relative_trusted: bool, in_chain: bool
     if os.path.islink(full):
         return False
     real = os.path.realpath(full)
-    # In the path as written, not only in where the project happens to lie.
-    if CACHE_DIRS & set(parts) and CACHE_DIRS & set(real.split("/")):
+    if names_cache(real, cwd):
         return True
     if (own := OWN_TEMP.match(real)) and own[1]:
         return True
@@ -148,7 +160,7 @@ def is_disposable(path: str, cwd: str, *, relative_trusted: bool, in_chain: bool
     return any(below(real, root) for root in scratch)
 
 
-def find_deletes_only_caches(words: list[str]) -> bool | None:
+def find_deletes_only_caches(words: list[str], cwd: str) -> bool | None:
     """For ``find <paths> -name <cache dir> [-type d] [-prune] -exec rm -rf
     {} +|;``: True when it can only delete cache directories, False when it
     runs rm on anything else, None when it runs no rm at all."""
@@ -164,7 +176,8 @@ def find_deletes_only_caches(words: list[str]) -> bool | None:
         return False
     index, names = 1, []
     while index < exec_at and not words[index].startswith(("-", "!")):
-        if not is_literal(words[index]):
+        path = words[index]
+        if not is_literal(path) or (path.startswith("/") and not names_cache(f"{path}/__pycache__", cwd)):
             return False
         index += 1
     while index < exec_at:
@@ -210,19 +223,21 @@ def harmless_rms(stmts: list[tuple[list[str], str]], cwd: str) -> tuple[int, boo
     for words, next_separator in stmts:
         if in_chain and separator != "&&":
             in_chain = relative_trusted = False
+        # `a || cd x && rm` may skip the cd, `a | cd x` runs it in a subshell.
+        cd_runs = separator not in ("||", "|", "|&")
         separator = next_separator
         if not words:
             continue
         if any(word in DIRECTORY_CHANGES for word in words):
             target = words[1].strip('"') if len(words) == 2 and words[0] == "cd" else ""
             real = os.path.realpath(target)
-            in_chain = target.startswith("/") and is_literal(target) and in_temp(real)
+            in_chain = cd_runs and target.startswith("/") and is_literal(target) and in_temp(real)
             relative_trusted = in_chain
             if in_chain:
                 cwd = real
                 continue
         if words[0] == "find":
-            caches_only = find_deletes_only_caches(words)
+            caches_only = find_deletes_only_caches(words, cwd)
             if caches_only is False:
                 return None
             count += bool(caches_only)
@@ -244,7 +259,7 @@ def harmless_rms(stmts: list[tuple[list[str], str]], cwd: str) -> tuple[int, boo
 
 
 def decide(command: str, cwd: str) -> str | None:
-    command = expand_leading(command)
+    command = expand_leading(command.replace("\\\n", ""))
     mentioned = len(RISKY_RM.findall(command))
     if mentioned == 0:
         return None
@@ -261,7 +276,7 @@ def decide(command: str, cwd: str) -> str | None:
 def reason(decision: str, command: str) -> str:
     if decision == "allow":
         return f"rm of nothing but {HARMLESS}"
-    found = "; ".join(m.group().strip() for m in RM_STATEMENT.finditer(command))
+    found = "; ".join(m.group().strip() for m in RM_STATEMENT.finditer(command.replace("\\\n", "")))
     return f"Deletes files: {found}\nNot provably {HARMLESS}."
 
 
