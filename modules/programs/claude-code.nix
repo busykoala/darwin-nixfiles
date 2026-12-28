@@ -126,12 +126,18 @@ in
             terraform = [ "apply" ];
             kubectl = [ "apply" "delete" ];
             helm = [ "install" "upgrade" "uninstall" ];
+            # `kv` and `read` also print secret values.
+            bao = [ "kv" "read" "write" "patch" "delete" "operator" "policy" "auth" "secrets" "token" "unwrap" "lease" "audit" ];
+            # `consume` prints message contents, which can be personal data.
+            kafkactl = [ "alter" "clone" "consume" "create" "delete" "produce" "reset" ];
             # fd and rg are allowed below; these flags make them run a command.
             fd = [ "-x" "-X" "--exec" ];
             rg = [ "--pre" ];
           }) ++ [
           "Bash(ansible-playbook*)"
           "Bash(uv run ansible-playbook*)"
+          # A rule cannot tell a SELECT from a DELETE.
+          "Bash(psql*)"
         ];
         # Read-only / local checks that otherwise prompt all the time.
         allow = [

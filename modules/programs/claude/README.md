@@ -11,7 +11,7 @@ The scripts are packaged in `hooks/default.nix` and tested by `hooks/test.sh`
 | --- | --- |
 | `CLAUDE.md` | Global rules, loaded in every session: operator facts, authority, working rules, verification. `nix flake check` fails when it, a rule or the output style outgrows its byte budget. |
 | `output-styles/direct.md` | Tone and autonomy: result first, plain words, evidence for claims, one round of questions, then work to the end. |
-| `rules/*.md` | Conventions for Python, TypeScript, infrastructure code and tests. Each loads only when Claude touches a matching file. |
+| `rules/*.md` | Conventions for Python, TypeScript, infrastructure code, data and transactions, identity, and tests. Each loads only when Claude touches a matching file. |
 | LSP (`lspServers`) | basedpyright, typescript-language-server, terraform-ls: Claude navigates by definitions/references and sees type errors right after each edit. |
 | `post-edit` hook | After every Edit/Write, in this order. `format-file`: ruff / prettier+eslint / tofu fmt / nixpkgs-fmt / shellcheck, only where the project already uses the tool; unfixable lint goes back to Claude. `size-gate`: a source file over the line limit may not grow (it can still be edited and shrunk). |
 | `stop-check` hook | When Claude wants to stop: runs the repo's `.claude/check`, or without one only the tests related to the changed files. A failure goes back to Claude; a tree state that failed blocks only once. |
@@ -21,7 +21,7 @@ The scripts are packaged in `hooks/default.nix` and tested by `hooks/test.sh`
 | `/project-setup` skill | Asks a few questions about a repo, new or existing, and sets it up: tier, check, size limit, short CLAUDE.md. |
 | `/security-audit` skill | Audits a system or repo you own: scope in `docs/SECURITY.md`, scan as code and from outside, prove findings safely, plan the hardening. Runs on Opus, because the Cyber Verification Program does not cover Fable. |
 | Status line | `model · repo@branch* · ctx % · $cost` |
-| Settings | Vim input mode, secret-file read deny list, confirmation for apply/destroy/force-push, allowlist for read-only checks, ask before switching models on a flagged request. Merged into `~/.claude/settings.json` on switch (the file stays writable). |
+| Settings | Vim input mode, secret-file read deny list, confirmation for apply/destroy/force-push and for database, Kafka and secret-store access, allowlist for read-only checks, ask before switching models on a flagged request. Merged into `~/.claude/settings.json` on switch (the file stays writable). |
 | Neovim | claudecode.nvim: Claude in a right split, selection/buffer context, edits as native diffs. |
 
 ## One-time after switching
