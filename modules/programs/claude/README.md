@@ -19,6 +19,7 @@ The scripts are packaged in `hooks/default.nix` and tested by `hooks/test.sh`
 | `require-summary` hook | A Bash command over 100 characters needs a description, so a permission prompt always says in words what the command does. |
 | `claude-tier` | Sets what Claude may push, merge and deploy in a repo (see below). |
 | `/project-setup` skill | Asks a few questions about a repo, new or existing, and sets it up: tier, check, size limit, short CLAUDE.md. |
+| `/security-audit` skill | Audits a system or repo you own: scope in `docs/SECURITY.md`, scan as code and from outside, prove findings safely, plan the hardening. Runs on Opus, because the Cyber Verification Program does not cover Fable. |
 | Status line | `model · repo@branch* · ctx % · $cost` |
 | Settings | Vim input mode, secret-file read deny list, confirmation for apply/destroy/force-push, allowlist for read-only checks, ask before switching models on a flagged request. Merged into `~/.claude/settings.json` on switch (the file stays writable). |
 | Neovim | claudecode.nvim: Claude in a right split, selection/buffer context, edits as native diffs. |
@@ -32,7 +33,8 @@ jq -r '.enabledPlugins | to_entries[] | select(.value) | .key' ~/.claude/setting
   | xargs -n1 claude plugin install
 ```
 
-Every other plugin is declared `false` there. To use superpowers in one repo:
+Every other plugin is declared `false` there. To audit a repo's code:
+`claude plugin install claude-security@claude-plugins-official --scope local`. To use superpowers in one repo:
 `claude plugin enable superpowers@claude-plugins-official --scope local`.
 
 ## Per repository

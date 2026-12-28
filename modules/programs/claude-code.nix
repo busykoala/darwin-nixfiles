@@ -27,7 +27,10 @@ in
     outputStyles.direct = ./claude/output-styles/direct.md;
     # Loaded only when Claude touches a file matching a rule's `paths`.
     rulesDir = ./claude/rules;
-    skills.project-setup = ./claude/skills/project-setup;
+    skills = {
+      project-setup = ./claude/skills/project-setup;
+      security-audit = ./claude/skills/security-audit;
+    };
 
     settings = {
       # No AI attribution in commits or PRs.
@@ -164,6 +167,8 @@ in
         "context7@claude-plugins-official" = true;
         "frontend-design@claude-plugins-official" = true;
         "playwright@claude-plugins-official" = true;
+        # Enabled per project where code is audited; its scans use many tokens.
+        "claude-security@claude-plugins-official" = false;
         "superpowers@claude-plugins-official" = false;
         # The copy synced from the claude.ai account loads as soon as the
         # marketplace one is off.

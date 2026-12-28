@@ -76,11 +76,15 @@ let
 
   securityTools = with pkgs; [
     dnsx # DNS toolkit
+    gitleaks # Secrets in git history
     httpx # HTTP probing
+    kubescape # Kubernetes manifest and cluster hardening checks
     mtr # Network route diagnostics
     naabu # Port scanner
     nmap # Network scanner
+    nuclei # Known-vulnerability checks
     subfinder # Subdomain discovery
+    testssl # TLS configuration checks
     trivy # Vulnerability and misconfig scanner
     wireshark # Packet analyzer
   ];
