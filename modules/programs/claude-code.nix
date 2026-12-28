@@ -64,7 +64,12 @@ in
             command = lib.getExe scripts.rmGuard;
             timeout = 10;
             onFailure = "block";
-          }];
+          }
+            {
+              type = "command";
+              command = lib.getExe scripts.requireSummary;
+              timeout = 10;
+            }];
         }];
         PostToolUse = [{
           matcher = "Edit|Write";

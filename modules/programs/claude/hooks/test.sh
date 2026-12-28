@@ -195,6 +195,45 @@ rm_case ask '/bin/rm -rf .pytest_cache'
 rm_case ask "bash -c 'rm -rf /Users/nobody/x'"
 rm_case ask "rm -rf 'unbalanced"
 rm_case ask 'find . -name "*.py" -exec rm -rf {} +'
+# Claude's own files and regenerable directories, however they are written.
+own=/private/tmp/claude-501/session/scratchpad
+rm_case allow "S=$own; T=\$S/a7; rm -rf \$T/base"
+rm_case none "S=$own; T=\$S/a7;"$'\n'"W=/Users/nobody/p; cd \$W; rm -rf \$T/base; mkdir -p \$T/base"
+rm_case allow "T=\"$own/a7\" && rm -rf \"\${T}/base\""
+rm_case allow "rm -f $own/shots/*.png"
+rm_case allow "cd $own && rm -rf out"
+rm_case allow 'rm -rf out' "$own"
+rm_case allow 'rm -rf node_modules .next .venv'
+rm_case allow 'rm -rf .pytest_cache/v'
+rm_case ask 'T=/Users/nobody/x; rm -rf $T/y'
+rm_case ask 'T=; rm -rf $T/y'
+rm_case ask 'rm -rf $T/y'
+rm_case ask 'T=/tmp/x; T=/Users/nobody; rm -rf $T/y'
+rm_case ask 'T=/tmp/x; export T=/Users/nobody; rm -rf $T/y'
+rm_case ask 'T=/tmp/x; T+=/../../Users; rm -rf $T/y'
+rm_case ask 'T=/tmp/x; read T; rm -rf $T/y'
+rm_case ask 'T=/tmp/x; for T in /Users/*; do rm -rf $T/y; done'
+rm_case ask 'false && T=/tmp/x; rm -rf $T/y'
+rm_case ask 'T=/tmp/x | rm -rf $T/y'
+rm_case ask 'T=/tmp/x & rm -rf $T/y'
+rm_case ask 'T=/tmp/x rm -rf $T/y'
+rm_case ask 'T=$(pwd); rm -rf $T/y'
+rm_case ask 'T=/tmp/x; rm -rf $T/../../Users/nobody'
+rm_case ask 'T=/tmp/x; rm -rf $T /Users/nobody/y'
+rm_case ask 'T=/tmp/x; rm -rf $Tother/y'
+rm_case ask 'rm -rf /tmp/*'
+rm_case ask 'rm -rf /tmp/x/*/y'
+rm_case ask 'rm -rf /tmp/x/*/'
+rm_case ask 'rm -rf "/tmp/x" "/Users/nobody/y"'
+rm_case ask 'cd /tmp/x; rm -rf src'
+rm_case ask 'cd /tmp/x && ls; rm -rf src'
+rm_case ask 'cd /tmp/x || rm -rf src'
+rm_case ask 'cd /tmp/x && cd /Users/nobody && rm -rf src'
+rm_case ask 'cd /tmp/x && rm -rf ../../Users/nobody'
+rm_case ask 'rm -rf build dist data .git .env'
+rm_case ask 'rm -rf src' /Users/nobody/.cache/project
+rm_case ask 'rm -rf /private/tmp/claude-501'
+rm_case ask 'rm -rf /private/tmp/claude-501/*'
 # Inputs the original guard let through silently.
 rm_case ask 'rm -rf /tmp/a#b /Users/nobody/x'
 rm_case ask "rm -rf /tmp/x ';' /Users/nobody/x"
@@ -206,6 +245,24 @@ rm_case ask 'builtin cd /elsewhere && rm -rf temp/x'
 rm_case ask '{ cd /elsewhere; }; rm -rf temp/x'
 rm_case ask 'cd sub && rm -rf __pycache__/'
 rm_case ask 'rm -rf src' /private/tmp/some-worktree
+
+reason="$(jq -n --arg cwd "$project" '{tool_input: {command: "T=/x; cd $T; rm -rf $T/base; ls | wc -l"}, cwd: $cwd}' |
+  claude-rm-guard | jq -r '.hookSpecificOutput.permissionDecisionReason')"
+[[ "$reason" == "Deletes files: rm -rf \$T/base"$'\n'* ]] || fail "rm-guard: the prompt names the rm statement, got: $reason"
+
+# --- require-summary ----------------------------------------------------------
+# summary <exit code> <case name> <command> [description]
+summary() {
+  expect_exit "$1" "require-summary: $2" claude-require-summary \
+    <<<"$(jq -n --arg command "$3" --arg description "${4:-}" '{tool_input: {$command, $description}}')"
+}
+long="$(printf 'echo %0100d' 1)"
+summary 0 "short command without a description" "git status"
+summary 2 "long command without a description" "$long"
+summary 2 "long command with a blank description" "$long" "  "
+summary 0 "long command with a description" "$long" "Print a number"
+expect_exit 2 "require-summary: description field missing" claude-require-summary \
+  <<<"$(jq -n --arg command "$long" '{tool_input: {$command}}')"
 
 # --- claude-tier --------------------------------------------------------------
 tiered="$work/tiered"

@@ -15,7 +15,8 @@ The scripts are packaged in `hooks/default.nix` and tested by `hooks/test.sh`
 | LSP (`lspServers`) | basedpyright, typescript-language-server, terraform-ls: Claude navigates by definitions/references and sees type errors right after each edit. |
 | `post-edit` hook | After every Edit/Write, in this order. `format-file`: ruff / prettier+eslint / tofu fmt / nixpkgs-fmt / shellcheck, only where the project already uses the tool; unfixable lint goes back to Claude. `size-gate`: a source file over the line limit may not grow (it can still be edited and shrunk). |
 | `stop-check` hook | When Claude wants to stop: runs the repo's `.claude/check`, or without one only the tests related to the changed files. A failure goes back to Claude; a tree state that failed blocks only once. |
-| `rm-guard` hook | Before every Bash command: `rm -r/-f` of caches, temporary files and the project's `temp/` or `tmp/` runs without a prompt, any other one asks. |
+| `rm-guard` hook | Before every Bash command: `rm -r/-f` of caches and other regenerable folders (`node_modules`, `.venv`, `.next`, …), temporary files and the project's `temp/` or `tmp/` runs without a prompt, any other one asks. |
+| `require-summary` hook | A Bash command over 100 characters needs a description, so a permission prompt always says in words what the command does. |
 | `claude-tier` | Sets what Claude may push, merge and deploy in a repo (see below). |
 | `/project-setup` skill | Asks a few questions about a repo, new or existing, and sets it up: tier, check, size limit, short CLAUDE.md. |
 | Status line | `model · repo@branch* · ctx % · $cost` |

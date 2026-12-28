@@ -9,13 +9,19 @@ Decisions (no permission rule for rm is needed or wanted beside this hook):
          then takes the normal permission path
 
 An rm is harmless when it is the statement's first word, carries only -r/-R/
--f/-v flags and names only: cache directories (CACHE_DIRS, by final path
-component), paths written as absolute below a temporary folder (TEMP_ROOTS),
-or paths below the session directory's scratch folders (SCRATCH_DIRS, e.g.
-<project>/temp/x). Paths are resolved through symlinks first. A path with a
-glob, variable, quote, backslash, ~ or .. is never harmless, and after a
-cd/pushd/popd a relative path is no longer trusted. It fails closed: the hook
-entry sets onFailure "block".
+-f/-v flags and names only: regenerable directories (CACHE_DIRS) or something
+in one, paths written as absolute below a temporary folder (TEMP_ROOTS), any
+path in Claude's own temporary folder, or paths below the session directory's
+scratch folders (SCRATCH_DIRS, e.g. <project>/temp/x). Paths are resolved
+through symlinks first. Understood besides plain paths:
+  - variables set to a plain value at the very start of the command and never
+    mentioned as a bare word again (T=/tmp/x; rm -rf $T/y)
+  - one pair of double quotes around the whole path
+  - * and ? in the last component, below a folder in a temporary folder
+  - cd <temporary folder> && rm ..., up to the end of that && chain
+Any other glob, variable, quote, backslash, ~ or .. is never harmless, and
+after any other cd/pushd/popd a relative path is no longer trusted. It fails
+closed: the hook entry sets onFailure "block".
 """
 
 import json
@@ -24,17 +30,30 @@ import re
 import shlex
 import sys
 
+# Regenerable by name alone. Not build/, dist/, cache/ or data/: some projects
+# keep things there that cannot be recreated.
 CACHE_DIRS = frozenset(
     {
-        ".ruff_cache",
         "__pycache__",
         ".pytest_cache",
+        ".ruff_cache",
         ".mypy_cache",
         ".hypothesis",
+        ".tox",
+        ".nox",
+        ".venv",
+        "node_modules",
+        ".next",
+        ".turbo",
+        ".parcel-cache",
+        ".nyc_output",
+        ".cache",
     }
 )
 # Scratch: nothing is kept there. Resolved, because /tmp is a symlink on macOS.
 TEMP_ROOTS = tuple(os.path.realpath(root) for root in ("/tmp", "/var/folders"))
+# Claude Code's own temporary folder: session scratchpads and task output.
+OWN_TEMP = re.compile(re.escape(TEMP_ROOTS[0]) + r"/claude-\d+(/.)?")
 # A project's own scratch folders (e.g. oiz-remote/temp, gitignored).
 SCRATCH_DIRS = ("temp", "tmp")
 DIRECTORY_CHANGES = frozenset({"cd", "pushd", "popd"})
@@ -45,17 +64,19 @@ RISKY_FLAG = re.compile(r"--?[a-zA-Z-]*[rRf][a-zA-Z-]*")
 # An rm word followed, before the next separator, by such a flag. Counted on
 # the raw text, so an rm inside quotes or a substitution counts too.
 RISKY_RM = re.compile(r"(?<![\w.-])rm(?![\w.-])[^;&|\n]*?\s--?[a-zA-Z-]*[rRf]")
+# The same, up to the end of the statement: what the prompt quotes.
+RM_STATEMENT = re.compile(RISKY_RM.pattern + r"[^;&|\n]*")
+# NAME=value at the start of a command, ended by a separator that keeps it in
+# this shell. The value is plain text and earlier variables, maybe quoted.
+ASSIGNMENT = re.compile(r"""\s*([A-Za-z_]\w*)=("?)([\w./@%+:,${}-]*)\2[ \t]*(?:;|&&|\n)""")
+VARIABLE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
 UNSAFE = re.compile(r"""[*?\[\]$`~{}'"\\]""")
 FIND_PLAIN = frozenset({"-type", "-maxdepth", "-mindepth"})  # take one value
 FIND_FLAGS = frozenset({"-prune", "-depth"})
 HARMLESS = (
-    f"a cache directory ({', '.join(sorted(CACHE_DIRS))}), a path in a temporary folder "
+    "a cache or other regenerable directory, a path in a temporary folder "
     f"or a path in the project's {'/ or '.join(SCRATCH_DIRS)}/"
 )
-REASONS = {
-    "allow": f"rm of nothing but {HARMLESS}",
-    "ask": f"rm -r/-f of something other than {HARMLESS}",
-}
 
 
 def below(path: str, root: str) -> bool:
@@ -72,7 +93,37 @@ def only_plain_flags(flags: list[str]) -> bool:
     return all(PLAIN_FLAGS.fullmatch(flag) for flag in flags)
 
 
-def is_disposable(path: str, cwd: str, *, relative_trusted: bool) -> bool:
+def in_temp(real: str) -> bool:
+    """Below a temporary folder, but not the folder all Claude sessions share."""
+    return OWN_TEMP.fullmatch(real) is None and any(below(real, root) for root in TEMP_ROOTS)
+
+
+def expand_leading(command: str) -> str:
+    """The command without its leading assignments, their values filled in.
+    A name that is mentioned again other than as $NAME or ${NAME} may have been
+    changed there (read, export, for, +=), so it stays unexpanded."""
+    values: dict[str, str] = {}
+
+    def fill(text: str) -> str:
+        return VARIABLE.sub(lambda m: values.get(m[1] or m[2], m[0]), text)
+
+    while match := ASSIGNMENT.match(command):
+        values[match[1]] = fill(match[3])
+        command = command[match.end() :]
+    values.pop("IFS", None)
+    for name in list(values):
+        if re.search(rf"(?<![\w$])(?<!\$\{{){name}(?!\w)", command):
+            del values[name]
+    return fill(command)
+
+
+def is_disposable(path: str, cwd: str, *, relative_trusted: bool, in_chain: bool) -> bool:
+    if len(path) > 1 and path[0] == path[-1] == '"':
+        path = path[1:-1]
+    folder, _, last = path.rpartition("/")
+    if re.search(r"[*?]", last) and folder.startswith("/") and is_literal(folder):
+        # Its matches lie in the folder, and rm unlinks a matched symlink.
+        return in_temp(os.path.realpath(folder)) and is_literal(re.sub(r"[*?]", "", last))
     parts = [part for part in path.split("/") if part]
     if not parts or not is_literal(path):
         return False
@@ -80,15 +131,18 @@ def is_disposable(path: str, cwd: str, *, relative_trusted: bool) -> bool:
     if not absolute and not relative_trusted:
         # Unknown directory (after a cd): a cache directory by name only, and
         # without the trailing slash that makes rm follow a symlink.
-        return parts[-1] in CACHE_DIRS and not path.endswith("/")
+        return not path.startswith("-") and parts[-1] in CACHE_DIRS and not path.endswith("/")
     full = (path if absolute else os.path.join(cwd, path)).rstrip("/")
     if os.path.islink(full):
         return False
     real = os.path.realpath(full)
-    if os.path.basename(real) in CACHE_DIRS:
+    # In the path as written, not only in where the project happens to lie.
+    if CACHE_DIRS & set(parts) and CACHE_DIRS & set(real.split("/")):
         return True
-    # Only a path written as absolute: a session may itself run below /tmp.
-    if absolute and any(below(real, root) for root in TEMP_ROOTS):
+    if (own := OWN_TEMP.match(real)) and own[1]:
+        return True
+    # Only a path written as absolute or after a cd there: a session may itself run below /tmp.
+    if (absolute or in_chain) and in_temp(real):
         return True
     scratch = (os.path.join(os.path.realpath(cwd), name) for name in SCRATCH_DIRS)
     return any(below(real, root) for root in scratch)
@@ -127,51 +181,70 @@ def find_deletes_only_caches(words: list[str]) -> bool | None:
     return len(names) == 1 and names[0] in CACHE_DIRS
 
 
-def statements(command: str) -> list[list[str]]:
-    """The command split into statements of words. Quotes and backslashes stay
+def statements(command: str) -> list[tuple[list[str], str]]:
+    """The command split into statements of words, each with the separator after it. Quotes and backslashes stay
     in the words (non-POSIX mode), so a quoted or escaped separator is part of
     a word that UNSAFE rejects, never a separator; nothing is a comment."""
     lexer = shlex.shlex(command.replace("\n", " ; "), posix=False, punctuation_chars=PUNCTUATION)
     lexer.whitespace_split = True
     lexer.commenters = ""
-    result: list[list[str]] = [[]]
-    for token in lexer:
-        if all(char in PUNCTUATION for char in token):
-            result.append([])
+    result: list[tuple[list[str], str]] = []
+    words: list[str] = []
+    for token in [*lexer, ";"]:
+        if any(char not in PUNCTUATION for char in token):
+            words.append(token)
         else:
-            result[-1].append(token)
-    return [words for words in result if words]
+            result.append((words, token))
+            words = []
+    return result
 
 
-def harmless_rms(stmts: list[list[str]], cwd: str) -> int | None:
-    """How many of the statements are a harmless recursive or forced rm, or
-    None if one of them is such an rm and not harmless."""
+def harmless_rms(stmts: list[tuple[list[str], str]], cwd: str) -> tuple[int, bool] | None:
+    """How many of the statements are a harmless recursive or forced rm, and
+    whether there is nothing else but a cd into a temporary folder; or None if one of them is such an rm and not harmless."""
     count = 0
+    nothing_else = True
     relative_trusted = True
-    for words in stmts:
+    in_chain = False  # after `cd <temp> &&`: holds until another separator
+    separator = ""
+    for words, next_separator in stmts:
+        if in_chain and separator != "&&":
+            in_chain = relative_trusted = False
+        separator = next_separator
+        if not words:
+            continue
         if any(word in DIRECTORY_CHANGES for word in words):
-            relative_trusted = False
+            target = words[1].strip('"') if len(words) == 2 and words[0] == "cd" else ""
+            real = os.path.realpath(target)
+            in_chain = target.startswith("/") and is_literal(target) and in_temp(real)
+            relative_trusted = in_chain
+            if in_chain:
+                cwd = real
+                continue
         if words[0] == "find":
             caches_only = find_deletes_only_caches(words)
             if caches_only is False:
                 return None
             count += bool(caches_only)
+            nothing_else = nothing_else and bool(caches_only)
             continue
         flags = [w for w in words[1:] if w.startswith("-") and w != "--"]
         if words[0] != "rm" or not any(RISKY_FLAG.fullmatch(f) for f in flags):
+            nothing_else = False
             continue
         targets = [w for w in words[1:] if not w.startswith("-")]
         if (
             not only_plain_flags(flags)
             or not targets
-            or not all(is_disposable(t, cwd, relative_trusted=relative_trusted) for t in targets)
+            or not all(is_disposable(t, cwd, relative_trusted=relative_trusted, in_chain=in_chain) for t in targets)
         ):
             return None
         count += 1
-    return count
+    return count, nothing_else
 
 
 def decide(command: str, cwd: str) -> str | None:
+    command = expand_leading(command)
     mentioned = len(RISKY_RM.findall(command))
     if mentioned == 0:
         return None
@@ -180,14 +253,22 @@ def decide(command: str, cwd: str) -> str | None:
     except ValueError:  # unbalanced quotes
         return "ask"
     harmless = harmless_rms(stmts, cwd)
-    if harmless != mentioned:
+    if harmless is None or harmless[0] != mentioned:
         return "ask"
-    return "allow" if harmless == len(stmts) else None
+    return "allow" if harmless[1] else None
+
+
+def reason(decision: str, command: str) -> str:
+    if decision == "allow":
+        return f"rm of nothing but {HARMLESS}"
+    found = "; ".join(m.group().strip() for m in RM_STATEMENT.finditer(command))
+    return f"Deletes files: {found}\nNot provably {HARMLESS}."
 
 
 def main() -> None:
     event = json.load(sys.stdin)
-    decision = decide(event["tool_input"]["command"], event["cwd"])
+    command = event["tool_input"]["command"]
+    decision = decide(command, event["cwd"])
     if decision is None:
         return
     json.dump(
@@ -195,7 +276,7 @@ def main() -> None:
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": decision,
-                "permissionDecisionReason": REASONS[decision],
+                "permissionDecisionReason": reason(decision, command),
             }
         },
         sys.stdout,

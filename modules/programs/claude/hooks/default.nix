@@ -37,6 +37,8 @@ rec {
 
   statusline = hook "statusline" (with pkgs; [ coreutils git jq ]);
 
+  requireSummary = hook "require-summary" [ pkgs.jq ];
+
   rmGuard = pkgs.writeShellApplication {
     name = "claude-rm-guard";
     text = ''
